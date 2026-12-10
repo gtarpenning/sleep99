@@ -18,6 +18,10 @@ final class MockHealthKitClient: HealthKitClient {
         MockSleepData.indicators
     }
 
+    override func fetchWakeTime(for date: Date) async throws -> Double? {
+        nil
+    }
+
     override func fetchSleepStages(for date: Date) async throws -> [SleepStageSample] {
         MockSleepData.stages
     }

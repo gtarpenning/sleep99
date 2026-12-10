@@ -18,6 +18,8 @@ final class HistoryBackfill {
 
     nonisolated static let completeKey = "backfill.complete"
     nonisolated static let cursorKey   = "backfill.cursorOffset"
+    nonisolated static let wakeTopUpKey = "backfill.wakeTimeTopUpDone"
+    static let wakeTopUpNights = 120
     static let maxNights   = 365
     static let emptyRunLimit = 3
     static let batchSize   = 14
@@ -40,8 +42,29 @@ final class HistoryBackfill {
 
     /// Starts (or resumes) the backfill if it hasn't completed. Safe to call repeatedly.
     func startIfNeeded() {
-        guard !isComplete, task == nil else { return }
-        task = Task { await run() }
+        guard task == nil, !isComplete || !defaults.bool(forKey: Self.wakeTopUpKey) else { return }
+        task = Task {
+            if !isComplete { await run() }
+            await topUpWakeTimes()
+            task = nil
+        }
+    }
+
+    /// One-time pass for installs that predate wake-time tracking: fills the
+    /// wake time into recent nights that lack it. Reads sleep samples only.
+    private func topUpWakeTimes() async {
+        guard isComplete, !defaults.bool(forKey: Self.wakeTopUpKey),
+              await healthKitClient.authorizationState() == .authorized,
+              let start = Calendar.current.date(byAdding: .day, value: -Self.wakeTopUpNights, to: Date())
+        else { return }
+        let nights = (try? await store.records(from: start, to: Date())) ?? []
+        for night in nights where WakeTiming.wakeMinute(night) == nil {
+            guard !Task.isCancelled else { return }
+            guard let wake = try? await healthKitClient.fetchWakeTime(for: night.night) else { continue }
+            try? await store.update(key: night.key) { $0.metrics[WakeTiming.metricName] = wake }
+            await Task.yield()
+        }
+        defaults.set(true, forKey: Self.wakeTopUpKey)
     }
 
     /// Wipes the store and starts over. Triggered from Settings.
@@ -58,7 +81,6 @@ final class HistoryBackfill {
     // MARK: - Work
 
     private func run() async {
-        defer { task = nil }
         guard await healthKitClient.authorizationState() == .authorized else { return }
 
         var offset = defaults.integer(forKey: Self.cursorKey)

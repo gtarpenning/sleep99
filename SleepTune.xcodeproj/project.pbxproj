@@ -74,6 +74,10 @@
 		AAAA000A000000000000A00A /* SleepDebtTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB000A000000000000A00A /* SleepDebtTests.swift */; };
 		AAAA000B000000000000A00B /* MetricProfilesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB000B000000000000A00B /* MetricProfilesTests.swift */; };
 		AAAA000C000000000000A00C /* SleepDebtCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB000C000000000000A00C /* SleepDebtCardView.swift */; };
+		AAAA0101000000000000A101 /* WakeTiming.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0101000000000000A101 /* WakeTiming.swift */; };
+		AAAA0102000000000000A102 /* NightSignalsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0102000000000000A102 /* NightSignalsView.swift */; };
+		AAAA0103000000000000A103 /* WakeTimingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0103000000000000A103 /* WakeTimingTests.swift */; };
+		AAAA0104000000000000A104 /* TrendsViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0104000000000000A104 /* TrendsViewModelTests.swift */; };
 		AC789AEC9C132959FFB22944 /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 97A23EF9AF36225E44BC6F5E /* HealthKit.framework */; };
 		AE6C7263BFC18D517B321DA4 /* SettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0998A5B022DE0E3B35BA5745 /* SettingsViewModel.swift */; };
 		AFB7538AF5D3F46022E2D7D7 /* DopplerStripeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1DF06D15A443D5C07C933D5 /* DopplerStripeView.swift */; };
@@ -223,6 +227,10 @@
 		BBBB000A000000000000A00A /* SleepDebtTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepDebtTests.swift; sourceTree = "<group>"; };
 		BBBB000B000000000000A00B /* MetricProfilesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricProfilesTests.swift; sourceTree = "<group>"; };
 		BBBB000C000000000000A00C /* SleepDebtCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepDebtCardView.swift; sourceTree = "<group>"; };
+		BBBB0101000000000000A101 /* WakeTiming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeTiming.swift; sourceTree = "<group>"; };
+		BBBB0102000000000000A102 /* NightSignalsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightSignalsView.swift; sourceTree = "<group>"; };
+		BBBB0103000000000000A103 /* WakeTimingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeTimingTests.swift; sourceTree = "<group>"; };
+		BBBB0104000000000000A104 /* TrendsViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendsViewModelTests.swift; sourceTree = "<group>"; };
 		BD6CE4A711F16D7EC215D648 /* SleepChartSeries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepChartSeries.swift; sourceTree = "<group>"; };
 		C332281F5D2548006EE4875F /* CloudKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CloudKit.framework; path = System/Library/Frameworks/CloudKit.framework; sourceTree = SDKROOT; };
 		CAED741DDAFB7E00B985982F /* SleepTune.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SleepTune.entitlements; sourceTree = "<group>"; };
@@ -292,6 +300,7 @@
 				FEBF1A66C1A890261A528B2F /* CorrelationEngine.swift */,
 				FE23C4669667A7B2319B66F7 /* TrendMath.swift */,
 				FEA114A2097288039D15C26A /* AlcoholHeuristic.swift */,
+				BBBB0101000000000000A101 /* WakeTiming.swift */,
 			);
 			path = Analytics;
 			sourceTree = "<group>";
@@ -554,6 +563,8 @@
 				4B8E63173E63ED2B36D0DF07 /* SleepScoreEngineTests.swift */,
 				BBBB0009000000000000A009 /* SleepStressTests.swift */,
 				BBBB000A000000000000A00A /* SleepDebtTests.swift */,
+				BBBB0103000000000000A103 /* WakeTimingTests.swift */,
+				BBBB0104000000000000A104 /* TrendsViewModelTests.swift */,
 				BBBB000B000000000000A00B /* MetricProfilesTests.swift */,
 			);
 			name = Tests;
@@ -593,6 +604,7 @@
 				9C0D1E2F3A4B5C6D7E8F9A0B /* ActivityMetricDetailSheet.swift */,
 				BBBB0006000000000000A006 /* SubjectiveRatingSheet.swift */,
 				BBBB000C000000000000A00C /* SleepDebtCardView.swift */,
+				BBBB0102000000000000A102 /* NightSignalsView.swift */,
 			);
 			path = Dashboard;
 			sourceTree = "<group>";
@@ -740,6 +752,8 @@
 				E20F30C0BC78B8430CADF2DC /* SleepScoreEngineTests.swift in Sources */,
 				AAAA0009000000000000A009 /* SleepStressTests.swift in Sources */,
 				AAAA000A000000000000A00A /* SleepDebtTests.swift in Sources */,
+				AAAA0103000000000000A103 /* WakeTimingTests.swift in Sources */,
+				AAAA0104000000000000A104 /* TrendsViewModelTests.swift in Sources */,
 				AAAA000B000000000000A00B /* MetricProfilesTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -764,6 +778,7 @@
 				B094BB23973243B678D5E5F0 /* TrendsViewModel.swift in Sources */,
 				B968F2C11B3C8B830CD97656 /* AlcoholCalloutView.swift in Sources */,
 				BA114A2097288039D15C26A0 /* AlcoholHeuristic.swift in Sources */,
+				AAAA0101000000000000A101 /* WakeTiming.swift in Sources */,
 				B8BBDB68022C5636465A65CF /* HistoryBackfill.swift in Sources */,
 				B48F352AE7FDAB85ADE65F62 /* NightRecordStore.swift in Sources */,
 				B9EBDA6098147925738912BA /* NightRecord.swift in Sources */,
@@ -785,6 +800,7 @@
 				AAAA0006000000000000A006 /* SubjectiveRatingSheet.swift in Sources */,
 				AAAA0007000000000000A007 /* WidgetSnapshotStore.swift in Sources */,
 				AAAA000C000000000000A00C /* SleepDebtCardView.swift in Sources */,
+				AAAA0102000000000000A102 /* NightSignalsView.swift in Sources */,
 				6F7A8B9C0D1E2F3A4B5C6D7E /* InsightsBlockView.swift in Sources */,
 				8B9C0D1E2F3A4B5C6D7E8F9A /* TagCorrelationDetailSheet.swift in Sources */,
 				0D1E2F3A4B5C6D7E8F9A0B1C /* ActivityMetricDetailSheet.swift in Sources */,

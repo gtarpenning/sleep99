@@ -25,6 +25,7 @@ struct CorrelationFinding: Identifiable, Sendable, Hashable {
     /// "Higher HRV → more steps next day"
     var headline: String {
         let dir = r > 0 ? "higher" : "lower"
+        if x == .wakeLead { return "Waking further ahead of your alarm → \(dir) \(y.title)" }
         return "Higher \(x.title) → \(dir) \(y.title)\(isNextDay ? " next day" : "")"
     }
     var detail: String {
@@ -51,9 +52,11 @@ enum CorrelationEngine {
         (.exercise, .score), (.exercise, .deep), (.exercise, .hrv), (.exercise, .sleepingHR),
         (.peakHR, .score), (.peakHR, .sleepingHR), (.peakHR, .hrv), (.peakHR, .deep),
         (.vo2Max, .sleepingHR), (.vo2Max, .hrv),
+        (.exercise, .sleepStress), (.peakHR, .sleepStress),
         // Night → night
         (.duration, .score), (.hrv, .score), (.sleepingHR, .score), (.respiratoryRate, .sleepingHR),
         (.hrv, .sleepingHR), (.deep, .hrv),
+        (.wakeLead, .score),
     ]
 
     /// (sleep driver, next-day activity outcome). Evaluated at lag −1 only.

@@ -127,7 +127,15 @@ struct SleepDashboardView: View {
                     onSelect: viewModel.indicators.isEmpty ? nil : { breakdownCategory = BreakdownSelection(category: $0) }
                 )
 
-                // Rolling sleep debt (7-night)
+                // Unscored readings: sleep stress and wake vs. alarm
+                NightSignalsView(
+                    stress: viewModel.indicators.first(where: { $0.name == "Sleep Stress" })?.value,
+                    stressAverage: viewModel.monthlyStats["Sleep Stress"]?.avg,
+                    wakeMinute: viewModel.wakeMinute,
+                    wakeTiming: viewModel.wakeTiming
+                )
+
+                // Running sleep debt (14-night)
                 if let debt = viewModel.sleepDebt {
                     SleepDebtCardView(summary: debt)
                 }
