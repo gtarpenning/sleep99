@@ -84,21 +84,34 @@ struct TrendMetricChips: View {
 
     var body: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(TrendMetric.sleepMetrics + TrendMetric.activityMetrics) { metric in
-                    let isSelected = selected.contains(metric)
-                    TrendMetricChip(
-                        metric: metric,
-                        isSelected: isSelected,
-                        isRemovable: isSelected && selected.count > 1,
-                        action: { onToggle(metric) }
-                    )
-                    .disabled(isSelected ? selected.count == 1 : !canAdd)
-                    .opacity(isSelected || canAdd ? 1 : 0.4)
-                }
-            }
+            TrendMetricChipRow(selected: selected, canAdd: canAdd, onToggle: onToggle)
         }
         .scrollIndicators(.hidden)
+    }
+}
+
+/// The chips themselves, without the scroll view, so the row can be rendered
+/// on its own in snapshot tests.
+struct TrendMetricChipRow: View {
+    let selected: [TrendMetric]
+    let canAdd: Bool
+    let onToggle: (TrendMetric) -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(TrendMetric.sleepMetrics + TrendMetric.activityMetrics) { metric in
+                let isSelected = selected.contains(metric)
+                TrendMetricChip(
+                    metric: metric,
+                    isSelected: isSelected,
+                    isRemovable: isSelected && selected.count > 1,
+                    action: { onToggle(metric) }
+                )
+                // The last metric stays enabled so it keeps its full colour;
+                // the view model ignores a request to remove it.
+                .disabled(!isSelected && !canAdd)
+            }
+        }
     }
 }
 
@@ -107,6 +120,11 @@ private struct TrendMetricChip: View {
     let isSelected: Bool
     let isRemovable: Bool
     let action: () -> Void
+
+    private var hint: String {
+        guard isSelected else { return "Adds it to the chart" }
+        return isRemovable ? "Removes it from the chart" : "The chart needs at least one metric"
+    }
 
     var body: some View {
         Button(action: action) {
@@ -129,7 +147,7 @@ private struct TrendMetricChip: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(metric.title)
-        .accessibilityHint(isSelected ? "Removes it from the chart" : "Adds it to the chart")
+        .accessibilityHint(hint)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

@@ -252,6 +252,13 @@ enum MockSleepData {
                        value: 97,
                        unit: "%", category: .recovery, source: .appleWatch,
                        range: 90...100),
+
+        // Derived the same way HealthKitClient does, from the HR and HRV above.
+        SleepIndicator(name: "Sleep Stress",
+                       detail: "Composite of overnight HR + HRV · lower is better",
+                       value: SleepStress.compute(hr: 54, hrv: 50) ?? 0,
+                       unit: "score", category: .recovery, source: .appleWatch,
+                       range: 0...100),
     ]
 
     // MARK: - Monthly stats (30-day personal baselines)

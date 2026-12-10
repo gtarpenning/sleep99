@@ -44,13 +44,19 @@ final class ChartSnapshotTests: XCTestCase {
         for count in [1, 2, 4] {
             let shown = all.prefix(count).map(series)
             let card = VStack(alignment: .leading, spacing: 12) {
-                TrendMetricChips(selected: shown.map(\.metric), canAdd: count < TrendsViewModel.maxMetrics, onToggle: { _ in })
                 VStack(spacing: 8) {
                     ForEach(shown) { TrendLegendRow(series: $0, onRemove: count > 1 ? {} : nil) }
                 }
                 TrendChart(series: shown, monthly: false).frame(height: 220)
             }
             try Self.write(card, name: "trendchart-\(count)", width: 358)
+            // The chip row scrolls horizontally on screen; ImageRenderer can't
+            // draw scroll content, so render the row itself at its full width.
+            let chips = TrendMetricChipRow(selected: shown.map(\.metric),
+                                           canAdd: count < TrendsViewModel.maxMetrics,
+                                           onToggle: { _ in })
+                .fixedSize()
+            try Self.write(chips, name: "trendchips-\(count)", width: 1900)
         }
         let dow = DayOfWeekChart(averages: TrendMath.weekdayAverages(points(.score))).frame(height: 120)
         try Self.write(dow, name: "dow", width: 358)
