@@ -410,6 +410,8 @@ enum MockSleepData {
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())
         var rng = SeededRandom(seed: 42)
+        // Separate stream so wake times don't shift the rest of the mock history.
+        var wakeRng = SeededRandom(seed: 7)
         return (1...count).compactMap { offset -> NightSummary? in
             guard let night = cal.date(byAdding: .day, value: -offset, to: today) else { return nil }
             let weekend = DayType.classify(wakeDate: night) == .weekend
@@ -426,6 +428,12 @@ enum MockSleepData {
             let steps = weekend ? 6000 + rng.gaussian() * 2500 : 9000 + rng.gaussian() * 3000
             let exercise = Swift.max(0, (weekend ? 25 : 45) + rng.gaussian() * 25)
             let bedtime = (weekend ? 11.5 : 10.8) + rng.gaussian() * 0.5
+            // Weekdays: a 6:45 alarm, beaten by 10–50 min about a third of the
+            // time. Weekends: no alarm, wake times spread over the morning.
+            let beatAlarm = wakeRng.next() < 0.35
+            let wakeMinute = weekend
+                ? 8 * 60 + wakeRng.gaussian() * 45
+                : 6 * 60 + 45 + (beatAlarm ? -(10 + wakeRng.next() * 40) : wakeRng.next() * 3)
             var s = NightSummary(
                 night: night,
                 score: score.rounded(),
@@ -453,7 +461,7 @@ enum MockSleepData {
                 peakHR: 120 + exercise * 0.8 + rng.gaussian() * 8,
                 vo2Max: 42 + 5 * fitness + rng.gaussian() * 0.4,
                 sleepStart: cal.date(byAdding: .hour, value: -Int(24 - bedtime + 12), to: night),
-                sleepEnd: cal.date(byAdding: .hour, value: 7, to: night),
+                sleepEnd: cal.date(byAdding: .second, value: Int(wakeMinute * 60), to: night),
                 dayType: weekend ? .weekend : .weekday,
                 alcoholFlag: nil
             )

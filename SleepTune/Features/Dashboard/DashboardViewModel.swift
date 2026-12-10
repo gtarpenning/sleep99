@@ -23,6 +23,11 @@ final class DashboardViewModel {
     var monthlySplitStats: [String: MetricSplitStats] = [:]
     var activityMonthlyStats: [String: MetricStats] = [:]
     var sleepDebt: SleepDebtSummary?
+    /// Minute of the day the selected night ended, when known.
+    var wakeMinute: Double?
+    /// The selected night's wake read against the inferred alarm; nil when no
+    /// regular alarm shows up in recent wake times.
+    var wakeTiming: WakeTiming.Result?
     /// Alcohol heuristic for the selected night; nil when nothing fired.
     var alcoholResult: AlcoholHeuristic.Result?
     /// The user's confirmation for the selected night, if any.
@@ -203,6 +208,7 @@ final class DashboardViewModel {
             await evaluateAlcohol()
             await loadTrendHistory()
             await loadSleepDebt()
+            await loadWakeTiming()
             await publishToCloudKit(capturedSummary)
             await refreshTagInsights()
             // Write the widget snapshot only for today's score so the Home Screen
@@ -414,6 +420,8 @@ final class DashboardViewModel {
         activitySnapshot = nil
         tagCorrelations = []
         scoreHistory = []
+        wakeMinute = nil
+        wakeTiming = nil
     }
 
     // MARK: - Alcohol heuristic
@@ -472,7 +480,7 @@ final class DashboardViewModel {
             summary: summary,
             activity: activity,
             signals: [],
-            sleepInterval: isSelected ? sleepInterval : nil
+            sleepInterval: isSelected ? sleepIntervalIfCurrent(for: date) : nil
         )
         if isSelected, let hr = lastNightHeartRateSeries {
             record.maxHR = hr.points.map(\.value).max()
@@ -482,8 +490,35 @@ final class DashboardViewModel {
             record.alcoholFlag = existing.alcoholFlag
             if record.maxHR == nil { record.maxHR = existing.maxHR }
             if record.sleepStart == nil { record.sleepStart = existing.sleepStart; record.sleepEnd = existing.sleepEnd }
+            // Indicators cached before wake time was tracked don't carry it.
+            if record.metrics[WakeTiming.metricName] == nil {
+                record.metrics[WakeTiming.metricName] = existing.metrics[WakeTiming.metricName]
+            }
         }
         try? await nightStore.upsert(record)
+    }
+
+    /// The loaded stages' sleep window, but only if it ends on `date`. Stages
+    /// are refreshed separately from indicators, so right after a date change
+    /// they can still describe the previously selected night.
+    private func sleepIntervalIfCurrent(for date: Date) -> DateInterval? {
+        guard let interval = sleepInterval, Calendar.current.isDate(interval.end, inSameDayAs: date) else { return nil }
+        return interval
+    }
+
+    /// Wake time for the selected night, read against the alarm inferred from
+    /// the four weeks before it.
+    private func loadWakeTiming() async {
+        let cal = Calendar.current
+        let selected = cal.startOfDay(for: selectedDate)
+        guard let start = cal.date(byAdding: .day, value: -WakeTiming.lookbackDays, to: selected) else { return }
+        let history = (try? await nightStore.records(from: start, to: selected)) ?? []
+        guard cal.isDate(selected, inSameDayAs: selectedDate) else { return }
+        var night = history.last(where: { cal.isDate($0.night, inSameDayAs: selected) })
+            ?? NightSummary.make(night: selected, indicators: indicators, summary: summary, activity: nil)
+        if night.sleepEnd == nil { night.sleepEnd = sleepIntervalIfCurrent(for: selected)?.end }
+        wakeMinute = WakeTiming.wakeMinute(night)
+        wakeTiming = WakeTiming.evaluate(night: night, history: history)
     }
 
     /// One-time import of the UserDefaults cache so existing installs have

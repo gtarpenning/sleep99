@@ -1,26 +1,35 @@
 import Foundation
 import Observation
 
-/// Drives the Trends screen: one primary metric, an optional comparison
-/// metric on a normalised secondary axis, a range, and a day-type filter.
+/// One metric's data on the trend chart.
+struct TrendSeries: Identifiable, Sendable {
+    let metric: TrendMetric
+    /// One point per night.
+    let points: [TrendPoint]
+    /// Rolling mean, or monthly means on long ranges.
+    let line: [TrendPoint]
+    let average: Double?
+    var id: String { metric.rawValue }
+}
+
+/// Drives the Trends screen: one to four metrics, each drawn against its own
+/// axis, plus a range and a day-type filter. Starts with a single metric;
+/// more are toggled on and off.
 @MainActor
 @Observable
 final class TrendsViewModel {
     var range: TrendRange = .threeMonths { didSet { persist(); rebuild() } }
     var dayFilter: DayTypeFilter = .all { didSet { rebuild() } }
-    var primary: TrendMetric = .score { didSet { persist(); rebuild() } }
-    var compare: TrendMetric? = nil { didSet { persist(); rebuild() } }
+    /// Metrics on the chart, in the order they were added. Never empty.
+    private(set) var selected: [TrendMetric] = [.score]
+    static let maxMetrics = 4
 
     private(set) var nights: [NightSummary] = []
     private(set) var isLoading = false
 
     // Derived series
-    private(set) var primaryPoints: [TrendPoint] = []
-    private(set) var primaryLine: [TrendPoint] = []
-    private(set) var primaryAverage: Double?
-    private(set) var comparePoints: [TrendPoint] = []
-    private(set) var compareLine: [TrendPoint] = []
-    private(set) var compareAverage: Double?
+    /// One entry per selected metric, in selection order.
+    private(set) var series: [TrendSeries] = []
     private(set) var weekdayScores: [Int: (avg: Double, n: Int)] = [:]
     private(set) var trendSentence: String?
     private(set) var correlations: [CorrelationFinding] = []
@@ -28,20 +37,37 @@ final class TrendsViewModel {
     private(set) var correlationNights = 0
 
     private let store: NightRecordStore
+    private let defaults: UserDefaults
     private static let prefsKey = "trends.prefs"
 
-    init(store: NightRecordStore) {
+    init(store: NightRecordStore, defaults: UserDefaults = .standard) {
         self.store = store
+        self.defaults = defaults
         restore()
     }
 
-    var domainStart: Date? { nights.first?.night }
-    var domainEnd: Date? { nights.last?.night }
+    var canAddMetric: Bool { selected.count < Self.maxMetrics }
+
+    /// Adds the metric to the chart, or removes it if it is already there.
+    /// The last remaining metric stays, and no more than `maxMetrics` fit.
+    func toggle(_ metric: TrendMetric) {
+        if let index = selected.firstIndex(of: metric) {
+            guard selected.count > 1 else { return }
+            selected.remove(at: index)
+        } else {
+            guard canAddMetric else { return }
+            selected.append(metric)
+        }
+        persist()
+        rebuild()
+    }
 
     func load() async {
         isLoading = true
         defer { isLoading = false }
-        let all = (try? await store.latest(400)) ?? []
+        // Wake-vs-alarm depends on neighbouring nights, so it is derived here
+        // rather than stored.
+        let all = WakeTiming.annotate((try? await store.latest(400)) ?? [])
         nights = all
         rebuild()
         let recent = Array(all.suffix(90))
@@ -55,44 +81,47 @@ final class TrendsViewModel {
     private func rebuild() {
         let cal = Calendar.current
         let end = cal.startOfDay(for: Date())
-        var scoped = nights
-        if let days = range.days, let start = cal.date(byAdding: .day, value: -days, to: end) {
-            scoped = nights.filter { $0.night >= start }
-        }
-        let filtered = scoped.filter(dayFilter.includes)
+        let start = range.days.flatMap { cal.date(byAdding: .day, value: -$0, to: end) }
+        let scoped = start.map { start in nights.filter { $0.night >= start } } ?? nights
+        let dayFiltered = nights.filter(dayFilter.includes)
 
-        (primaryPoints, primaryLine, primaryAverage) = series(for: primary, nights: filtered)
-        if let compare {
-            (comparePoints, compareLine, compareAverage) = series(for: compare, nights: filtered)
-        } else {
-            comparePoints = []; compareLine = []; compareAverage = nil
-        }
+        series = selected.map { makeSeries(for: $0, nights: dayFiltered, from: start) }
         // Day-of-week uses the scoped range but ignores the day filter (it *is* the split).
         weekdayScores = TrendMath.weekdayAverages(
             scoped.compactMap { n in TrendMetric.score.value(from: n).map { TrendPoint(date: n.night, value: $0) } }
         )
-        trendSentence = makeTrendSentence(filtered: filtered)
+        trendSentence = makeTrendSentence()
     }
 
-    private func series(for metric: TrendMetric, nights: [NightSummary]) -> ([TrendPoint], [TrendPoint], Double?) {
-        let points = nights.compactMap { n in metric.value(from: n).map { TrendPoint(date: n.night, value: $0) } }
+    /// - Parameters:
+    ///   - nights: Every night passing the day filter, not just the visible range,
+    ///     so the rolling mean arrives at the range's left edge already warmed up
+    ///     instead of starting from a single night.
+    ///   - start: First visible night, or nil for all history.
+    private func makeSeries(for metric: TrendMetric, nights: [NightSummary], from start: Date?) -> TrendSeries {
+        let all = nights.compactMap { n in metric.value(from: n).map { TrendPoint(date: n.night, value: $0) } }
+        func visible(_ points: [TrendPoint]) -> [TrendPoint] {
+            start.map { start in points.filter { $0.date >= start } } ?? points
+        }
+        let points = visible(all)
         let line = range.usesMonthlyBuckets
             ? TrendMath.monthlyBuckets(points)
-            : TrendMath.rollingMean(points, window: range.rollingWindow)
-        return (points, line, TrendMath.mean(points))
+            : visible(TrendMath.rollingMean(all, window: range.rollingWindow))
+        return TrendSeries(metric: metric, points: points, line: line, average: TrendMath.mean(points))
     }
 
-    /// "Sleeping HR down 3.1 bpm over 90 nights while VO₂ max rose 2.4."
-    private func makeTrendSentence(filtered: [NightSummary]) -> String? {
-        guard primaryPoints.count >= 20, let t = TrendMath.linearTrend(primaryPoints) else { return nil }
-        let unitless = abs(t.change)
-        guard unitless >= meaningfulChange(for: primary) else { return nil }
+    /// "Sleeping HR down 3 bpm over 90 nights while VO₂ max rose 2.4." Built
+    /// from the first metric on the chart, plus the second if it moved too.
+    private func makeTrendSentence() -> String? {
+        guard let first = series.first, first.points.count >= 20,
+              let t = TrendMath.linearTrend(first.points),
+              abs(t.change) >= meaningfulChange(for: first.metric) else { return nil }
         let dir = t.change < 0 ? "down" : "up"
-        var text = "\(primary.title) \(dir) \(primary.format(abs(t.change))) over \(primaryPoints.count) nights"
-        if let compare, comparePoints.count >= 20, let c = TrendMath.linearTrend(comparePoints),
-           abs(c.change) >= meaningfulChange(for: compare) {
+        var text = "\(first.metric.title) \(dir) \(first.metric.format(abs(t.change))) over \(first.points.count) nights"
+        if series.count > 1, series[1].points.count >= 20, let c = TrendMath.linearTrend(series[1].points),
+           abs(c.change) >= meaningfulChange(for: series[1].metric) {
             let cdir = c.change < 0 ? "fell" : "rose"
-            text += " while \(compare.title) \(cdir) \(compare.format(abs(c.change)))"
+            text += " while \(series[1].metric.title) \(cdir) \(series[1].metric.format(abs(c.change)))"
         }
         return text + "."
     }
@@ -106,24 +135,34 @@ final class TrendsViewModel {
         case .duration: return 0.25
         case .deep, .rem, .exercise: return 8
         case .efficiency: return 2
+        case .sleepStress: return 4
+        case .wakeLead: return 8
         case .steps: return 800
         case .vo2Max: return 0.8
         }
     }
 
-    // MARK: - Persistence of the last chart pair
+    // MARK: - Persistence of the last chart setup
 
-    private struct Prefs: Codable { var range: TrendRange; var primary: TrendMetric; var compare: TrendMetric? }
+    /// `primary` is what older builds saved; it seeds the single starting metric.
+    private struct Prefs: Codable {
+        var range: TrendRange
+        var metrics: [TrendMetric]?
+        var primary: TrendMetric?
+    }
 
     private func persist() {
-        let p = Prefs(range: range, primary: primary, compare: compare)
-        if let data = try? JSONEncoder().encode(p) { UserDefaults.standard.set(data, forKey: Self.prefsKey) }
+        let p = Prefs(range: range, metrics: selected, primary: selected.first)
+        if let data = try? JSONEncoder().encode(p) { defaults.set(data, forKey: Self.prefsKey) }
     }
 
     private func restore() {
-        guard let data = UserDefaults.standard.data(forKey: Self.prefsKey),
+        guard let data = defaults.data(forKey: Self.prefsKey),
               let p = try? JSONDecoder().decode(Prefs.self, from: data) else { return }
-        // Assign backing state without triggering rebuild storms.
-        range = p.range; primary = p.primary; compare = p.compare
+        var seen = Set<TrendMetric>()
+        let saved = (p.metrics ?? [p.primary].compactMap { $0 }).filter { seen.insert($0).inserted }
+        if !saved.isEmpty { selected = Array(saved.prefix(Self.maxMetrics)) }
+        // Last: setting the range re-saves, and must see the restored metrics.
+        range = p.range
     }
 }

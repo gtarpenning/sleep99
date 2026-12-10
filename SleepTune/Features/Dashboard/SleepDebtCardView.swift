@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Compact card: 14-night weighted sleep debt against the user's personal
+/// Compact card: 14-night running sleep debt against the user's personal
 /// need, a ledger sparkline, and a trend. Tapping opens the detail sheet.
 struct SleepDebtCardView: View {
     let summary: SleepDebtSummary
@@ -64,8 +64,8 @@ struct SleepDebtCardView: View {
 
     private var subtitle: String {
         let needText = SleepDebt.hoursText(summary.need)
-        if summary.recoveryStreak >= 2, summary.ledgerDebt >= SleepDebt.targetDebt * 0.6 {
-            return summary.recoveryStreak >= 3
+        if summary.recoveryStreak >= 2, summary.trend == .improving {
+            return summary.totalDebt < 0.5
                 ? "\(summary.recoveryStreak) nights on target · debt cleared"
                 : "\(summary.recoveryStreak) nights on target · recovering"
         }
@@ -168,7 +168,7 @@ struct SleepDebtDetailSheet: View {
             Text(SleepDebt.summaryText(for: summary))
                 .font(.system(size: 40, weight: .bold, design: .rounded))
                 .foregroundStyle(SleepDebtStyle.color(for: summary.severity))
-            Text("Weighted over the last \(summary.nightsCounted) nights · target under \(SleepDebt.hoursText(SleepDebt.targetDebt))")
+            Text("Running balance over the last \(summary.nightsCounted) nights · target under \(SleepDebt.hoursText(SleepDebt.targetDebt))")
                 .font(.footnote)
                 .foregroundStyle(DS.textSecondary)
         }
@@ -177,7 +177,7 @@ struct SleepDebtDetailSheet: View {
     private var explainer: some View {
         VStack(alignment: .leading, spacing: 8) {
             DSSectionHeader(title: "How it's measured")
-            Text("Your need of \(SleepDebt.hoursText(summary.need)) is the 75th percentile of your sleep during your best-rested two weeks. Each night's hours are discounted for low efficiency or thin deep + REM sleep, and a hard training day adds up to 30 minutes of need. Last night counts 15 %, older nights fade over two weeks. Sleeping past your need repays at half rate, except on a recovery streak: two nights on target cuts the debt to 30 %, three or more clears it to 10 %, and any surplus on those nights repays in full. One short night breaks the streak.")
+            Text("Your need of \(SleepDebt.hoursText(summary.need)) is your typical night during your best-rested two weeks. A night short of it adds the missing hours, and unpaid debt fades by a fifth each night. A night at or above your need clears half of what is left, and extra sleep repays hour for hour, so two or three good nights clear a bad week. Deep + REM sleep well under your usual trims a night by up to 10 %, and a hard training day adds up to 30 minutes of need.")
                 .font(.footnote)
                 .foregroundStyle(DS.textSecondary)
         }
@@ -185,7 +185,7 @@ struct SleepDebtDetailSheet: View {
 
     private var ledgerTable: some View {
         VStack(alignment: .leading, spacing: 8) {
-            DSSectionHeader(title: "Last 14 nights", trailing: "vs need")
+            DSSectionHeader(title: "Last 14 nights", trailing: "vs need · debt")
             VStack(spacing: 0) {
                 ForEach(summary.ledger.reversed()) { e in
                     HStack {
@@ -200,6 +200,10 @@ struct SleepDebtDetailSheet: View {
                             .font(.footnote.weight(.semibold).monospacedDigit())
                             .foregroundStyle(e.delta > 0.1 ? .red.opacity(0.85) : DS.green)
                             .frame(width: 56, alignment: .trailing)
+                        Text(e.debtAfter.formatted(.number.precision(.fractionLength(1))) + "h")
+                            .font(.footnote.monospacedDigit())
+                            .foregroundStyle(DS.textTertiary)
+                            .frame(width: 44, alignment: .trailing)
                     }
                     .padding(.vertical, 8)
                     Divider().overlay(DS.border)

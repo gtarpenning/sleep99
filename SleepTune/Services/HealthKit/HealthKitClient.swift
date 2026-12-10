@@ -155,6 +155,22 @@ class HealthKitClient {
         }
     }
 
+    /// Wake time (hours since midnight) of the primary sleep session, from
+    /// sleep samples alone. Cheap enough to top up nights stored before wake
+    /// time was tracked.
+    func fetchWakeTime(for date: Date) async throws -> Double? {
+        let sleepWindow = sleepInterval(for: date)
+        let samples: [HKCategorySample] = try await fetchSamples(
+            type: HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
+            predicate: HKQuery.predicateForSamples(
+                withStart: sleepWindow.start, end: sleepWindow.end, options: [.strictStartDate, .strictEndDate]
+            ),
+            limit: HKObjectQueryNoLimit,
+            sort: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]
+        )
+        return buildSleepIndicators(from: samples).first { $0.name == WakeTiming.metricName }?.value
+    }
+
     func fetchSleepIndicators(for date: Date) async throws -> [SleepIndicator] {
         let sleepWindow = sleepInterval(for: date)
         let sleepPredicate = HKQuery.predicateForSamples(
@@ -578,6 +594,20 @@ private extension HealthKitClient {
                 category: .sleepArchitecture,
                 source: .appleHealth,
                 range: 8...14  // 8 PM to 2 AM relative to noon
+            ))
+        }
+
+        // Wake time — hours since midnight. Not scored; read against the usual
+        // alarm by `WakeTiming`.
+        if let end = asleepSamples.map(\.endDate).max() {
+            indicators.append(SleepIndicator(
+                name: WakeTiming.metricName,
+                detail: "Time you woke up",
+                value: WakeTiming.hours(of: end),
+                unit: "clock",
+                category: .sleepArchitecture,
+                source: .appleHealth,
+                range: 4...11
             ))
         }
 
