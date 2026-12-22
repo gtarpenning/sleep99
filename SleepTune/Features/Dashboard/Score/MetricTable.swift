@@ -10,7 +10,7 @@ struct MetricTable: View {
         VStack(spacing: 0) {
             MetricRowLayout(showsPoints: showsPoints) {
                 Text("")
-                Text("your usual").frame(maxWidth: .infinity)
+                Text(readings.contains { $0.usual != nil } ? "your usual" : "").frame(maxWidth: .infinity)
                 Text("")
                 Text("lost")
             }

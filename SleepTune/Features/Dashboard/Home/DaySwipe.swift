@@ -5,14 +5,25 @@ struct DaySwipe: ViewModifier {
     private static let distance = 56.0
 
     let onShift: (Int) -> Void
+    @GestureState private var isSwiping = false
 
     func body(content: Content) -> some View {
-        content.simultaneousGesture(
-            DragGesture(minimumDistance: 16).onEnded { drag in
-                let sideways = drag.translation.width
-                guard abs(sideways) > abs(drag.translation.height), abs(sideways) >= Self.distance else { return }
-                onShift(sideways < 0 ? 1 : -1)
-            }
-        )
+        content
+            // A swipe that starts on a link must not also open it.
+            .disabled(isSwiping)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 16)
+                    .updating($isSwiping) { drag, isSwiping, _ in
+                        isSwiping = isSwiping || Self.isSideways(drag)
+                    }
+                    .onEnded { drag in
+                        guard Self.isSideways(drag), abs(drag.translation.width) >= Self.distance else { return }
+                        onShift(drag.translation.width < 0 ? 1 : -1)
+                    }
+            )
+    }
+
+    private static func isSideways(_ drag: DragGesture.Value) -> Bool {
+        abs(drag.translation.width) > abs(drag.translation.height)
     }
 }

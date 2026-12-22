@@ -9,7 +9,7 @@ struct DebtNightRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(day).frame(maxWidth: .infinity, alignment: .leading).layoutPriority(1)
+            Text(day).frame(maxWidth: .infinity, alignment: .leading)
             Text(slept).frame(maxWidth: .infinity, alignment: .trailing)
             Text(difference)
                 .foregroundStyle(isShort ? AnyShapeStyle(DS.orange) : AnyShapeStyle(.foreground))
@@ -19,6 +19,7 @@ struct DebtNightRow: View {
         .monospacedDigit()
         .lineLimit(1)
         .minimumScaleFactor(0.7)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .combine)
     }
 }

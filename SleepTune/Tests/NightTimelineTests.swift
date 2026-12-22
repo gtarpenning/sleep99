@@ -37,7 +37,7 @@ final class NightTimelineTests: XCTestCase {
         let steady = stride(from: 0.0, to: 100, by: 1).filter { !(40...60).contains($0) }
             .map { SleepChartPoint(date: at($0), value: $0 == 20 ? 150 : 50) }
         let curve = SignalCurve(series: SleepChartSeries(title: "", unit: "", points: steady), interval: interval)
-        XCTAssertEqual(curve.range, 50...50)
+        XCTAssertEqual(curve.range(), 50...50)
         XCTAssertFalse(curve.points.contains { (0.46...0.59).contains($0.fraction) })
         XCTAssertTrue(SignalCurve(series: nil, interval: interval).points.isEmpty)
     }

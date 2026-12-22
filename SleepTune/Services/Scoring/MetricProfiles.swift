@@ -23,11 +23,6 @@ enum ScoringShape {
     case lowerIsBetterRelative(hardMaxDelta: Double, fallback: Double = 0.5)
 }
 
-struct MetricTargetGuidance: Sendable, Equatable {
-    let value: Double
-    let label: String
-}
-
 // MARK: - Effective baseline
 
 /// Returns the baseline value used as the "perfect" reference for a metric.
@@ -51,60 +46,6 @@ func effectiveBaseline(name: String, stats: MetricStats?) -> Double? {
     default:
         guard let def = MetricRegistry.definition(for: name) else { return stats.avg }
         return def.lowerIsBetter ? stats.percentile(0.25) : stats.percentile(0.75)
-    }
-}
-
-/// Minimum delta considered meaningful given a unit's display precision.
-/// Any delta smaller than this would display as "0" and should score/display identically.
-func displayPrecisionThreshold(for unit: String, metricName: String? = nil) -> Double {
-    switch unit {
-    case "bpm", "ms", "min", "x", "cycles", "events": return 1.0
-    case "hr":      return 1.0 / 60.0   // 1 minute in hours
-    case "%":       return metricName == "Blood Oxygen" ? 0.1 : 1.0
-    case "br/min":  return 0.1
-    case "fraction": return 0.005
-    default:        return 1.0
-    }
-}
-
-/// Returns extra user-facing guidance for metrics whose "perfect" target comes from
-/// percentile-based personal history rather than a plain average.
-func metricTargetGuidance(name: String, stats: MetricStats?) -> MetricTargetGuidance? {
-    guard let stats else { return nil }
-
-    switch name {
-    case "Lowest Overnight HR":
-        return MetricTargetGuidance(
-            value: stats.min,
-            label: "Target set by your lowest night in the last 30."
-        )
-    case "HRV":
-        return MetricTargetGuidance(
-            value: stats.percentile(0.75),
-            label: "Target set by your top quartile nights over the last 30."
-        )
-    case "Peak HRV":
-        return MetricTargetGuidance(
-            value: stats.percentile(0.75),
-            label: "Target set by your top quartile peak readings over the last 30."
-        )
-    case "REM Cycle Count":
-        return MetricTargetGuidance(
-            value: stats.percentile(0.75),
-            label: "Target set by your top quartile nights over the last 30."
-        )
-    case "Overnight Heart Rate":
-        return MetricTargetGuidance(
-            value: stats.percentile(0.25),
-            label: "Target set by your best 25% of nights over the last 30."
-        )
-    case "Respiratory Rate":
-        return MetricTargetGuidance(
-            value: stats.percentile(0.10),
-            label: "Target set by your best 10% of nights over the last 30."
-        )
-    default:
-        return nil
     }
 }
 

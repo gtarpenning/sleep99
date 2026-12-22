@@ -45,7 +45,8 @@ struct MetricPage: View {
             }
         }
         .sensoryFeedback(.selection, trigger: selected.map { Calendar.current.startOfDay(for: $0) })
-        .task {
+        // Again when more nights come in, as during the first import.
+        .task(id: viewModel.pastNights.count) {
             let nights = (try? await viewModel.nightStore.latest(MetricRange.year.rawValue, endingAt: viewModel.selectedDate)) ?? []
             history = MetricHistory(metric: metric, nights: nights, date: viewModel.selectedDate, reading: reading)
             if !insights.hasLoaded { await insights.refresh() }

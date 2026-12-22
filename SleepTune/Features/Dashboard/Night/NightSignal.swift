@@ -9,8 +9,8 @@ enum NightSignal: String, CaseIterable, Identifiable, Sendable {
     /// The point worth naming: the lowest heart rate, the highest HRV.
     func highlight(in curve: SignalCurve) -> SignalCurve.Point? {
         switch self {
-        case .heartRate: curve.points.min { $0.value < $1.value }
-        case .hrv: curve.points.max { $0.value < $1.value }
+        case .heartRate: curve.lowest
+        case .hrv: curve.highest
         case .breathing: nil
         }
     }

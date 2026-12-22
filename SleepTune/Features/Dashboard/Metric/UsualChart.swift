@@ -54,6 +54,8 @@ struct UsualChart: View {
             }
         }
         .chartYScale(domain: domain)
+        // Room for the last dot, or it covers the scale.
+        .chartXScale(range: .plotDimension(endPadding: 10))
         .chartXSelection(value: $selected)
         .chartXAxis {
             AxisMarks(values: dates) { mark in

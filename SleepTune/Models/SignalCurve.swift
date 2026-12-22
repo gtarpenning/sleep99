@@ -12,9 +12,17 @@ struct SignalCurve: Equatable, Sendable {
     private static let binLength: TimeInterval = 5 * 60
 
     let points: [Point]
+    /// Single readings, not evened out, so they match the night's own numbers.
+    let lowest: Point?
+    let highest: Point?
 
     init(series: SleepChartSeries?, interval: DateInterval) {
         let inside = (series?.points ?? []).filter { interval.contains($0.date) }
+        let readings = inside.map {
+            Point(fraction: $0.date.timeIntervalSince(interval.start) / interval.duration, value: $0.value)
+        }
+        lowest = readings.min { $0.value < $1.value }
+        highest = readings.max { $0.value < $1.value }
         let bins = Dictionary(grouping: inside) { Int($0.date.timeIntervalSince(interval.start) / Self.binLength) }
         let medians = bins.keys.sorted().map { bin in
             (bin: bin, value: MetricStats(values: (bins[bin] ?? []).map(\.value)).percentile(0.5))
@@ -28,8 +36,10 @@ struct SignalCurve: Equatable, Sendable {
         }
     }
 
-    var range: ClosedRange<Double>? {
-        guard let low = points.map(\.value).min(), let high = points.map(\.value).max() else { return nil }
+    /// From the lowest to the highest value drawn, `marked` included.
+    func range(including marked: Point? = nil) -> ClosedRange<Double>? {
+        let values = points.map(\.value) + (marked.map { [$0.value] } ?? [])
+        guard let low = values.min(), let high = values.max() else { return nil }
         return low...high
     }
 }

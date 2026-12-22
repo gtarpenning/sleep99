@@ -4,6 +4,7 @@ import SwiftUI
 struct StageTotals: View {
     let timeline: NightTimeline
     let sleep: ScoreBreakdown
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         FactCard {
@@ -17,7 +18,7 @@ struct StageTotals: View {
                         .font(.subheadline)
                         .foregroundStyle(DS.textPrimary)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if let reading { RangeTrack(reading).frame(width: 130) }
+                    if let reading, !textSize.isAccessibilitySize { RangeTrack(reading).frame(width: 130) }
                     Text(reading?.text ?? HomeMetric.rem.text(timeline.minutes(stage)))
                         .font(.callout.weight(.semibold))
                         .foregroundStyle(reading?.tone.color ?? DS.textPrimary)

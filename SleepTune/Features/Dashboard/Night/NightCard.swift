@@ -26,6 +26,7 @@ struct NightCard: View {
                 .foregroundStyle(DS.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
             }
             .contentShape(.rect)
         }

@@ -5,7 +5,7 @@ import SwiftUI
 struct RangeTrack: View {
     private static let usual = 0.32...0.68
 
-    /// From `UsualRange.position`; nil while there is no range yet.
+    /// From `UsualRange.position`; nil while there is no range yet, and nothing is drawn.
     let position: Double?
     let tone: MetricReading.Tone
 
@@ -16,8 +16,8 @@ struct RangeTrack: View {
                                   width: (range.upperBound - range.lowerBound) * size.width, height: height)
                 context.fill(Path(roundedRect: rect, cornerRadius: height / 2), with: .color(color))
             }
-            bar(0...1, height: 2, color: DS.track)
             guard let position else { return }
+            bar(0...1, height: 2, color: DS.track)
             bar(Self.usual, height: 6, color: DS.usualRange)
             let width = Self.usual.upperBound - Self.usual.lowerBound
             let x = min(max(Self.usual.lowerBound + width * position, 0.04), 0.96) * size.width

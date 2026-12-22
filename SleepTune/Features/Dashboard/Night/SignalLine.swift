@@ -2,9 +2,9 @@ import SwiftUI
 
 struct SignalLine: View {
     /// Room kept free above and below the line, half the height of a `SignalScale` label.
-    private static let inset = 10.0
+    private nonisolated static let inset = 10.0
     /// Readings further apart than this share of a night aren't joined.
-    private static let gap = 0.07
+    private nonisolated static let gap = 0.07
 
     let curve: SignalCurve
     let highlight: SignalCurve.Point?
@@ -12,7 +12,7 @@ struct SignalLine: View {
 
     var body: some View {
         Canvas { context, size in
-            guard let range = curve.range else { return }
+            guard let range = curve.range(including: highlight) else { return }
             let span = max(range.upperBound - range.lowerBound, 1)
             func place(_ point: SignalCurve.Point) -> CGPoint {
                 CGPoint(x: point.fraction * size.width,

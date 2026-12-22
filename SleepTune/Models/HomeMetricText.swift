@@ -134,8 +134,10 @@ extension HomeMetric {
 
     // MARK: - Pieces
 
+    /// To the nearest minute, so one moment reads the same wherever it is shown.
     static func clockText(_ date: Date) -> String {
-        date.formatted(date: .omitted, time: .shortened)
+        let minute = (date.timeIntervalSinceReferenceDate / 60).rounded() * 60
+        return Date(timeIntervalSinceReferenceDate: minute).formatted(date: .omitted, time: .shortened)
             .replacing("AM", with: "am").replacing("PM", with: "pm")
     }
 

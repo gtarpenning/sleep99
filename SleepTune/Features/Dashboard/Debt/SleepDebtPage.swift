@@ -37,6 +37,6 @@ struct SleepDebtPage: View {
                 }
             }
         }
-        .task(id: nights) { shown = await viewModel.sleepDebt(nights: nights) }
+        .task(id: [nights, viewModel.pastNights.count]) { shown = await viewModel.sleepDebt(nights: nights) }
     }
 }

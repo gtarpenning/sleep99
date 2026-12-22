@@ -31,7 +31,8 @@ struct DebtNightsPage: View {
                 .dsCard()
             }
         }
-        .task { debt = await viewModel.sleepDebt(nights: 90) }
+        // Again when more nights come in, as during the first import.
+        .task(id: viewModel.pastNights.count) { debt = await viewModel.sleepDebt(nights: 90) }
     }
 
     /// "−1h 5m" for a night that was short.

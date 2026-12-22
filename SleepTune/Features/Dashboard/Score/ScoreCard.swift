@@ -8,11 +8,13 @@ struct ScoreCard: View {
     var body: some View {
         NavigationLink(value: HomeRoute.score(breakdown.category)) {
             VStack(alignment: .leading, spacing: 11) {
-                HStack(spacing: 7) {
+                HStack(spacing: 6) {
                     Image(systemName: breakdown.category.iconName)
                         .foregroundStyle(breakdown.category.color)
                     Text(breakdown.category.displayName)
                         .foregroundStyle(DS.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                     Spacer(minLength: 0)
                     Text("\(breakdown.score)")
                         .font(.system(.title, design: .rounded, weight: .bold))

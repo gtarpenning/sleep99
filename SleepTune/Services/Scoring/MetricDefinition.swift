@@ -153,12 +153,6 @@ enum MetricRegistry {
 
     // MARK: - Lookups
 
-    /// Name shown to the user. Sleeping HR is a median but keeps its original
-    /// storage key, so existing history and baselines still line up.
-    static func displayName(for name: String) -> String {
-        name == "Overnight Heart Rate" ? "Median HR" : name
-    }
-
     static func definition(for name: String) -> MetricDefinition? {
         all.first { $0.name == name }
     }

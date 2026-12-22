@@ -30,12 +30,14 @@ struct NightChart: View {
                     .overlay {
                         SignalLine(curve: curve, highlight: signal.highlight(in: curve), interval: timeline.interval)
                     }
-                SignalScale(range: curve.range).frame(width: Self.axisWidth)
+                SignalScale(range: curve.range(including: signal.highlight(in: curve))).frame(width: Self.axisWidth)
             }
             .fixedSize(horizontal: false, vertical: true)
             HourLabels(hours: hours, timeline: timeline)
                 .padding(.trailing, Self.axisWidth)
         }
+        // The scale and hours have to fit beside the drawing.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Sleep stages with \(signal.rawValue) over them")
     }
