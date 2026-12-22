@@ -4,7 +4,7 @@ import Foundation
 /// the person's own recent days, so a nurse and a desk worker both get a
 /// "big step day" now and then.
 enum AutoTag: String, Codable, Sendable, CaseIterable {
-    case bigStepDay, lotsOfStairs, hardTraining, lateWorkout, lateBedtime
+    case bigStepDay, lotsOfStairs, lotsOfExercise, lateWorkout, lateBedtime
 
     /// Days of history the personal limits look at.
     static let window = 60
@@ -17,7 +17,7 @@ enum AutoTag: String, Codable, Sendable, CaseIterable {
         switch tag {
         case .bigStepDay:   return aboveOwnTopQuarter(nights.map(\.steps), floor: 6_000)
         case .lotsOfStairs: return aboveOwnTopQuarter(nights.map(\.flights), floor: 10)
-        case .hardTraining: return aboveOwnTopQuarter(nights.map(\.exerciseMinutes), floor: 30)
+        case .lotsOfExercise: return aboveOwnTopQuarter(nights.map(\.exerciseMinutes), floor: 30)
         case .lateWorkout:
             // Compared with workout days that ended earlier, not with rest days.
             return nights.map { night in night.workoutEndToBed.map { $0 < lateWorkoutHours } }

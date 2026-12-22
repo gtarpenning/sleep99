@@ -28,12 +28,16 @@ struct ExperimentResult: Sendable, Equatable {
     /// Share of the person's own past fortnights that differ this much with no
     /// experiment running.
     let chanceOfLuck: Double
-    let nightsChanged: Int
-    let nightsUsual: Int
+    /// Measured nights the plan was followed, out of those measured.
+    let nightsFollowed: Int
+    let nightsMeasured: Int
 }
 
 /// Scores an experiment against the person's own past: the same plan is laid
 /// over every earlier fortnight, and the result has to beat what those show.
+///
+/// Nights count by what was *planned*. Counting by what was done would let the
+/// hard evenings pick their own side, which is the bias the plan is there to stop.
 enum ExperimentEvaluator {
     static let minimumPerSide = 4
     static let minimumPastRuns = 20
@@ -41,27 +45,29 @@ enum ExperimentEvaluator {
 
     /// - Parameters:
     ///   - values: metric per night of the experiment, nil when not worn.
-    ///   - did: what actually happened each night, nil when unanswered.
+    ///   - plan: true on nights meant to have the change.
+    ///   - did: what actually happened, nil when unknown; only reported back.
     ///   - history: metric per night before the experiment, oldest first.
-    static func evaluate(values: [Double?], did: [Bool?], history: [Double?]) -> ExperimentResult? {
-        let changed = did.count { $0 == true }, usual = did.count { $0 == false }
-        guard let delta = difference(values, did) else { return nil }
+    static func evaluate(values: [Double?], plan: [Bool], did: [Bool?], history: [Double?]) -> ExperimentResult? {
+        guard let delta = difference(values, plan) else { return nil }
+        let measured = values.indices.filter { values[$0] != nil }
+        let followed = measured.count { did[$0] == plan[$0] }
         let past = history.count >= values.count
-            ? (0...(history.count - values.count)).compactMap { difference(history[$0..<($0 + values.count)], did) }
+            ? (0...(history.count - values.count)).compactMap { difference(history[$0..<($0 + values.count)], plan) }
             : []
         guard past.count >= minimumPastRuns else {
             return ExperimentResult(verdict: .notEnoughNights, delta: delta, chanceOfLuck: 1,
-                                    nightsChanged: changed, nightsUsual: usual)
+                                    nightsFollowed: followed, nightsMeasured: measured.count)
         }
         let luck = Double(past.count { abs($0) >= abs(delta) } + 1) / Double(past.count + 1)
         return ExperimentResult(verdict: luck <= luckLimit ? .madeADifference : .noClearDifference, delta: delta,
-                                chanceOfLuck: luck, nightsChanged: changed, nightsUsual: usual)
+                                chanceOfLuck: luck, nightsFollowed: followed, nightsMeasured: measured.count)
     }
 
-    private static func difference(_ values: some Collection<Double?>, _ did: [Bool?]) -> Double? {
+    private static func difference(_ values: some Collection<Double?>, _ plan: [Bool]) -> Double? {
         var sums = (with: 0.0, without: 0.0), counts = (with: 0, without: 0)
-        for (value, answer) in zip(values, did) {
-            guard let value, let answer else { continue }
+        for (value, answer) in zip(values, plan) {
+            guard let value else { continue }
             if answer { sums.with += value; counts.with += 1 } else { sums.without += value; counts.without += 1 }
         }
         guard counts.with >= minimumPerSide, counts.without >= minimumPerSide else { return nil }

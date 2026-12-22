@@ -22,12 +22,16 @@ struct Insight<Behaviour: Hashable & Sendable>: Sendable {
 enum InsightEngine {
     /// Nights needed with, and without, before anything is claimed.
     static let minimumNights = 8
-    /// Share of "clear" insights allowed to be luck.
-    static let falseDiscoveryRate = 0.05
+    /// Share of "clear" insights allowed to be luck. Recalculating every day
+    /// gives luck many tries, so callers must also wait until an insight has
+    /// stayed clear for 14 days: without that, a third of people see a false
+    /// one sooner or later; with it, about one in twenty.
+    static let falseDiscoveryRate = 0.03
     static let earlyStrength = 2.0
 
     static func insights<B: Hashable & Sendable>(
-        for behaviours: [(B, [Bool?])], nights: [InsightNight], metrics: [InsightMetric] = InsightMetric.allCases
+        for behaviours: [(B, [Bool?])], nights: [InsightNight], metrics: [InsightMetric] = InsightMetric.allCases,
+        falseDiscoveryRate: Double = falseDiscoveryRate
     ) -> [Insight<B>] {
         var found: [Insight<B>] = []
         for (behaviour, did) in behaviours {
@@ -47,20 +51,20 @@ enum InsightEngine {
                                      confidence: effect.strength >= earlyStrength ? .early : .learning))
             }
         }
-        return promoteClear(found)
+        return promoteClear(found, rate: falseDiscoveryRate)
     }
 
     /// Benjamini–Hochberg over everything tested: the more questions asked, the
     /// stronger each answer has to be.
-    private static func promoteClear<B>(_ insights: [Insight<B>]) -> [Insight<B>] {
-        var sorted = insights.sorted { $0.effect.strength > $1.effect.strength }
+    private static func promoteClear<B>(_ insights: [Insight<B>], rate: Double) -> [Insight<B>] {
+        // By chance, not strength: the same strength means less with fewer nights.
+        var sorted = insights
+            .map { ($0, chance(ofStrength: $0.effect.strength, nights: $0.effect.nightsWith)) }
+            .sorted { $0.1 < $1.1 }
         let count = Double(sorted.count)
-        let last = sorted.indices.last { i in
-            chance(ofStrength: sorted[i].effect.strength, nights: sorted[i].effect.nightsWith)
-                <= falseDiscoveryRate * Double(i + 1) / count
-        }
-        if let last { for i in 0...last { sorted[i].confidence = .clear } }
-        return sorted
+        let last = sorted.indices.last { sorted[$0].1 <= rate * Double($0 + 1) / count }
+        if let last { for i in 0...last { sorted[i].0.confidence = .clear } }
+        return sorted.map(\.0)
     }
 
     /// Two-sided probability of an effect this strong by luck. Few nights make

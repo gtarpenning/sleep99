@@ -17,8 +17,10 @@ struct Effect: Sendable, Equatable {
 /// what Fridays do anyway. Errors allow for neighbouring nights being alike
 /// (Newey–West, three nights).
 enum EffectEstimator {
+    /// How many nights apart two nights can be and still resemble each other.
     private static let lags = 3
 
+    /// `time` is in days, in ascending order.
     static func estimate(values: [Double], did: [Bool], weekend: [Bool], time: [Double]) -> Effect? {
         let n = values.count
         let with = did.count(where: { $0 })
@@ -52,9 +54,13 @@ enum EffectEstimator {
             return zip(inverse[0], rows[i]).reduce(0) { $0 + $1.0 * $1.1 } * (values[i] - fitted)
         }
         var variance = influence.reduce(0) { $0 + $1 * $1 }
-        for lag in 1...lags {
-            let shared = zip(influence.dropFirst(lag), influence).reduce(0) { $0 + $1.0 * $1.1 }
-            variance += 2 * (1 - Double(lag) / Double(lags + 1)) * shared
+        // Neighbours by date, not by position: nights go missing.
+        for later in 1..<n {
+            for earlier in stride(from: later - 1, through: max(later - lags, 0), by: -1) {
+                let gap = (time[later] - time[earlier]).rounded()
+                guard gap <= Double(lags) else { break }
+                variance += 2 * (1 - gap / Double(lags + 1)) * influence[later] * influence[earlier]
+            }
         }
         variance *= Double(n) / Double(n - k)
         guard variance > 0, beta[0].isFinite else { return nil }
