@@ -82,7 +82,14 @@ final class DashboardViewModel {
     let nightStore: NightRecordStore
     var tagStore: SleepTagStore?
     /// Set by the container; kicks off the one-time history import once authorized.
-    var backfill: HistoryBackfill?
+    var backfill: HistoryBackfill? {
+        didSet {
+            backfill?.onRescored = { [weak self] in
+                await self?.loadPastNights()
+                self?.recalculateScore()
+            }
+        }
+    }
 
     init(
         healthKitClient: HealthKitClient,
@@ -330,7 +337,8 @@ final class DashboardViewModel {
             }
         }
         await importLegacyCacheIfNeeded()
-        if let start = Calendar.current.date(byAdding: .day, value: -NightBaseline.nights, to: today.startOfDay) {
+        if backfill?.isComplete == true,
+           let start = Calendar.current.date(byAdding: .day, value: -NightBaseline.nights, to: today.startOfDay) {
             try? await StressHistory.fill(nightStore, from: start, client: healthKitClient)
         }
         await ScoreHistory.refresh(nightStore, engine: scoreEngine)

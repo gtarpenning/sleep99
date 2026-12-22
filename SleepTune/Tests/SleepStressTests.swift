@@ -54,6 +54,12 @@ final class SleepStressTests: XCTestCase {
         try await StressHistory.fill(store, client: client)
         let minutes = try await store.records(from: .distantPast, to: Date()).map(\.stressMinutes)
         XCTAssertEqual(minutes, Array(repeating: nil, count: 10) + [15, 95])
+
+        // What was saved during an import is worked out again.
+        try await StressHistory.clear(store)
+        try await StressHistory.fill(store, client: client)
+        let again = try await store.records(from: .distantPast, to: Date()).map(\.stressMinutes)
+        XCTAssertEqual(again, Array(repeating: nil, count: 10) + [15, 15])
     }
 
     private func nights(_ count: Int) -> [NightSummary] {

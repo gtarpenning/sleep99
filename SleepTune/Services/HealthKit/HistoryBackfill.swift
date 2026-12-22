@@ -30,6 +30,8 @@ final class HistoryBackfill {
     static let batchSize   = 14
 
     private(set) var state: State = .idle
+    /// Called once the scores of older nights have changed.
+    var onRescored: (() async -> Void)?
 
     private let healthKitClient: HealthKitClient
     private let scoreEngine: SleepScoreEngine
@@ -72,6 +74,7 @@ final class HistoryBackfill {
         guard !Task.isCancelled else { return }
         await ScoreHistory.refresh(store, engine: scoreEngine)
         defaults.set(true, forKey: Self.rescoreKey)
+        await onRescored?()
     }
 
     /// One-time pass over nights saved when "Overnight Heart Rate" was still an
@@ -213,6 +216,7 @@ final class HistoryBackfill {
         }
 
         guard !Task.isCancelled else { return }
+        try? await StressHistory.clear(store)   // `rescore` adds it again, with every night in.
         defaults.set(true, forKey: Self.completeKey)
         state = .complete(nights: written)
     }

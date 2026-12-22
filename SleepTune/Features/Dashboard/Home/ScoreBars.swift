@@ -28,7 +28,8 @@ struct ScoreBars: View {
                 }
             }
             Canvas { context, size in
-                guard let last = scores.last, let score = last else { return }
+                // Alone it would say nothing.
+                guard let last = scores.last, let score = last, scores.compactMap(\.self).count > 1 else { return }
                 context.fill(Path(roundedRect: rect(scores.count - 1, score, in: size), cornerRadius: 3), with: .color(color))
             }
         }

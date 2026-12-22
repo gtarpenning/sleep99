@@ -10,7 +10,7 @@ struct StagesWithSignal: View {
 
     var body: some View {
         StageLanes(timeline: timeline, laneHeight: laneHeight, spacing: spacing, showsConnectors: false)
-            .opacity(0.5)
+            .opacity(0.6)
             .overlay {
                 SignalLine(curve: curve, highlight: highlight, interval: timeline.interval)
             }
