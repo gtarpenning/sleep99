@@ -21,10 +21,7 @@ extension AppContainer {
         container.authService.userID = "mock-user"
         container.authService.displayName = "You (Mock)"
         container.authService.avatarEmoji = "😴"
-        container.dashboardViewModel.monthlyStats = MockSleepData.monthlyStats
-        container.dashboardViewModel.scoreHistory = MockSleepData.scoreHistory
         container.dashboardViewModel.activitySnapshot = MockSleepData.activitySnapshot
-        container.dashboardViewModel.tagCorrelations = MockSleepData.tagCorrelations
         container.dashboardViewModel.sleepDebt = SleepDebtSummary(
             totalDebt: 2.8, nightsCounted: 10, avgHours: 7.1, need: 7.5, trend: .improving
         )
@@ -41,7 +38,6 @@ extension AppContainer {
             "mock-sam":   DailySleepScore(id: "s2", memberID: "mock-sam",   date: Date(), score: 62, sleepScore: 65, recoveryScore: 58, totalSleepMinutes: 390, primarySource: .oura,        avgHR: 68, avgHRV: 28),
             "mock-casey": DailySleepScore(id: "s3", memberID: "mock-casey", date: Date(), score: 74, sleepScore: 72, recoveryScore: 76, totalSleepMinutes: 450, primarySource: .appleHealth, avgHR: 62, avgHRV: 41),
         ]
-        container.dashboardViewModel.activityMonthlyStats = MockSleepData.activityMonthlyStats
         return container
     }
 }

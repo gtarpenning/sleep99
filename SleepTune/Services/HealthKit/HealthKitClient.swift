@@ -633,8 +633,7 @@ private extension HealthKitClient {
 
         // Bedtime Consistency — hours from noon so midnight wrap is avoided for 9 PM–2 AM range.
         if let start = asleepStart {
-            let comps = Calendar.current.dateComponents([.hour, .minute], from: start)
-            let rawHour = Double(comps.hour ?? 0) + Double(comps.minute ?? 0) / 60.0
+            let rawHour = WakeTiming.hours(of: start)
             // Shift so values < 12 (morning) are treated as next-day (e.g. 1 AM → 13.0)
             let hoursFromNoon = rawHour < 12 ? rawHour + 24 - 12 : rawHour - 12
             indicators.append(SleepIndicator(

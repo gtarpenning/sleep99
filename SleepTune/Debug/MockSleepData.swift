@@ -261,26 +261,6 @@ enum MockSleepData {
                        range: 0...100),
     ]
 
-    // MARK: - Monthly stats (30-day personal baselines)
-    // Realistic averages — gives the detail sheet rich data to display.
-
-    static let monthlyStats: [String: MetricStats] = [
-        "Sleep Duration":       .init(avg: 7.0,  min: 5.2,  max: 8.6,  count: 28),
-        "Bedtime Consistency":  .init(avg: 11.0, min: 9.5,  max: 13.5, count: 28),
-        "Long Awakenings":      .init(avg: 0.5,  min: 0,    max: 3,    count: 28),
-        "Sleep Efficiency":     .init(avg: 88,   min: 74,   max: 97,   count: 28),
-        "Sleep Latency":        .init(avg: 15,   min: 4,    max: 44,   count: 26),
-        "REM Sleep":            .init(avg: 108,  min: 68,   max: 145,  count: 28),
-        "Deep Sleep":           .init(avg: 78,   min: 42,   max: 112,  count: 28),
-        "Core Sleep":           .init(avg: 183,  min: 130,  max: 235,  count: 28),
-        "Overnight Heart Rate": .init(avg: 55,   min: 49,   max: 63,   count: 27),
-        "Lowest Overnight HR":  .init(avg: 46,   min: 40,   max: 55,   count: 27),
-        "Time to Lowest HR":    .init(avg: 0.32, min: 0.10, max: 0.62, count: 27),
-        "HRV":                  .init(avg: 48,   min: 30,   max: 70,   count: 27),
-        "Respiratory Rate":     .init(avg: 13.8, min: 11.5, max: 16.5, count: 27),
-        "Blood Oxygen":         .init(avg: 97.2, min: 95.5, max: 99.0, count: 25),
-    ]
-
     // MARK: - Activity snapshot (yesterday's activity day)
 
     static let activitySnapshot: DailyActivitySnapshot = {
@@ -315,71 +295,6 @@ enum MockSleepData {
             ]
         )
     }()
-
-    // MARK: - Tag correlations (mock — simulates 60 nights of history)
-
-    static let tagCorrelations: [TagCorrelation] = {
-        let alcoholTag = SleepTag(id: UUID(uuidString: "AAAAAAAA-0000-0000-0000-000000000001")!, name: "alcohol")
-        let stressTag  = SleepTag(id: UUID(uuidString: "AAAAAAAA-0000-0000-0000-000000000002")!, name: "stressed")
-        let gymTag     = SleepTag(id: UUID(uuidString: "AAAAAAAA-0000-0000-0000-000000000003")!, name: "exercised")
-
-        let alcoholCorrelation = TagCorrelation(
-            tag: alcoholTag,
-            taggedNights: 6,
-            avgScoreTagged: 54,
-            avgScoreBaseline: 78,
-            metricImpacts: [
-                MetricImpact(metricName: "HRV",              unit: "ms",     taggedAvg: 33,   baselineAvg: 50,   lowerIsBetter: false),
-                MetricImpact(metricName: "Overnight Heart Rate", unit: "bpm", taggedAvg: 63,  baselineAvg: 54,   lowerIsBetter: true),
-                MetricImpact(metricName: "REM Sleep",        unit: "min",    taggedAvg: 68,   baselineAvg: 108,  lowerIsBetter: false),
-                MetricImpact(metricName: "Sleep Efficiency", unit: "%",      taggedAvg: 79,   baselineAvg: 88,   lowerIsBetter: false),
-                MetricImpact(metricName: "Respiratory Rate", unit: "br/min", taggedAvg: 15.8, baselineAvg: 13.8, lowerIsBetter: true),
-            ],
-            nextDayImpacts: [
-                MetricImpact(metricName: "Exercise",         unit: "min",    taggedAvg: 14,    baselineAvg: 38,    lowerIsBetter: false),
-                MetricImpact(metricName: "Steps",            unit: "steps",  taggedAvg: 5_900, baselineAvg: 8_300, lowerIsBetter: false),
-            ]
-        )
-
-        let stressCorrelation = TagCorrelation(
-            tag: stressTag,
-            taggedNights: 9,
-            avgScoreTagged: 64,
-            avgScoreBaseline: 78,
-            metricImpacts: [
-                MetricImpact(metricName: "Sleep Latency",    unit: "min",    taggedAvg: 34,   baselineAvg: 15,   lowerIsBetter: true),
-                MetricImpact(metricName: "Deep Sleep",       unit: "min",    taggedAvg: 51,   baselineAvg: 78,   lowerIsBetter: false),
-                MetricImpact(metricName: "HRV",              unit: "ms",     taggedAvg: 41,   baselineAvg: 50,   lowerIsBetter: false),
-                MetricImpact(metricName: "Long Awakenings",  unit: "x",      taggedAvg: 1.6,  baselineAvg: 0.4,  lowerIsBetter: true),
-            ]
-        )
-
-        let gymCorrelation = TagCorrelation(
-            tag: gymTag,
-            taggedNights: 14,
-            avgScoreTagged: 84,
-            avgScoreBaseline: 78,
-            metricImpacts: [
-                MetricImpact(metricName: "Deep Sleep",       unit: "min",    taggedAvg: 98,   baselineAvg: 78,   lowerIsBetter: false),
-                MetricImpact(metricName: "HRV",              unit: "ms",     taggedAvg: 57,   baselineAvg: 50,   lowerIsBetter: false),
-                MetricImpact(metricName: "Lowest Overnight HR", unit: "bpm", taggedAvg: 41,   baselineAvg: 46,   lowerIsBetter: true),
-            ]
-        )
-
-        return [alcoholCorrelation, stressCorrelation, gymCorrelation]
-    }()
-
-    // MARK: - Activity monthly stats (30-day ranges for each activity metric)
-
-    static let activityMonthlyStats: [String: MetricStats] = [
-        "steps":  .init(avg: 7_650, min: 2_800, max: 14_200, count: 28),
-        "kcal":   .init(avg: 485,   min: 180,   max: 820,    count: 28),
-        "ex":     .init(avg: 36,    min: 0,     max: 92,     count: 28),
-        "peakhr": .init(avg: 155,   min: 118,   max: 196,    count: 26),
-        "floors": .init(avg: 9,     min: 2,     max: 22,     count: 28),
-        "stand":  .init(avg: 440,   min: 210,   max: 660,    count: 27),
-        "vo2":    .init(avg: 47.4,  min: 43.0,  max: 52.1,   count: 12),
-    ]
 
     // MARK: - Summary
 

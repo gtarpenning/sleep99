@@ -20,6 +20,13 @@ struct MetricStats: Sendable {
         self.sortedValues = sortedValues
     }
 
+    /// `values` in any order; not empty.
+    init(values: [Double]) {
+        let sorted = values.sorted()
+        self.init(avg: values.reduce(0, +) / Double(Swift.max(values.count, 1)),
+                  min: sorted.first ?? 0, max: sorted.last ?? 0, count: values.count, sortedValues: sorted)
+    }
+
     /// Returns the value at the given percentile (0.0–1.0) using linear interpolation.
     /// Falls back to `avg` when fewer than 2 data points are available.
     func percentile(_ p: Double) -> Double {
@@ -31,15 +38,6 @@ struct MetricStats: Sendable {
         let frac = idx - Double(lo)
         return sortedValues[lo] * (1 - frac) + sortedValues[hi] * frac
     }
-
-    /// 0–1 position of `value` within the observed min–max range.
-    /// Used for placing a marker on a range bar.
-    func normalizedPosition(of value: Double) -> Double {
-        guard max > min else { return 0.5 }
-        return Swift.min(Swift.max((value - min) / (max - min), 0), 1)
-    }
-
-    var normalizedAvg: Double { normalizedPosition(of: avg) }
 }
 
 /// The same metric's stats split by day type. `all` is always present when
@@ -54,13 +52,6 @@ struct MetricSplitStats: Sendable {
 
     func stats(for dayType: DayType) -> MetricStats? {
         dayType == .weekend ? weekend : weekday
-    }
-
-    /// True when weekday and weekend averages differ by more than `fraction`
-    /// of the weekday average — the threshold for surfacing the split chip.
-    func differsMeaningfully(fraction: Double = 0.08) -> Bool {
-        guard let wd = weekday, let we = weekend, wd.avg != 0 else { return false }
-        return abs(we.avg - wd.avg) / abs(wd.avg) > fraction
     }
 }
 

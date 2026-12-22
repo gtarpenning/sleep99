@@ -69,7 +69,7 @@ enum TrendMetric: String, CaseIterable, Identifiable, Codable, Sendable {
         case .respiratoryRate: return Color(red: 0.45, green: 0.7, blue: 1.0)
         case .duration:        return DS.sleepArc
         case .deep:            return DS.stageColor(for: .asleepDeep)
-        case .rem:             return DS.recoveryArc
+        case .rem:             return DS.stageColor(for: .asleepREM)
         case .efficiency:      return DS.consistencyArc
         case .sleepStress:     return Color(red: 0.95, green: 0.77, blue: 0.06)
         case .wakeLead:        return Color(red: 1.0, green: 0.55, blue: 0.8)

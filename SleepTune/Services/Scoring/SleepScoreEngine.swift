@@ -1,33 +1,48 @@
 import Foundation
 
-struct SleepScoreEngine {
+struct SleepScoreEngine: Sendable {
     func score(
         indicators: [SleepIndicator],
         weights: SleepScoreWeights,
         monthlyAverages: [String: Double] = [:]
     ) -> SleepScoreSummary {
-        let sleepScore    = categoryScore(for: .sleepArchitecture, indicators: indicators, avgs: monthlyAverages)
-        let recoveryScore = categoryScore(for: .recovery,          indicators: indicators, avgs: monthlyAverages)
+        let values = Dictionary(indicators.map { ($0.name, $0.value) }, uniquingKeysWith: { first, _ in first })
+        let scores = scores(values: values, weights: weights, targets: monthlyAverages)
+        return SleepScoreSummary(
+            date: Date(),
+            score:         scores.overall,
+            trend:         0,
+            sleepScore:    scores.sleep,
+            recoveryScore: scores.recovery,
+            confidence:    confidence(for: indicators),
+            primarySource: determinePrimarySource(from: indicators)
+        )
+    }
+
+    /// The scores for a night's metrics, by name. `targets` holds the value of
+    /// each metric that earns full points.
+    func scores(
+        values: [String: Double],
+        weights: SleepScoreWeights = .default,
+        targets: [String: Double]
+    ) -> (overall: Double, sleep: Double, recovery: Double) {
+        let sleepScore    = categoryScore(for: .sleepArchitecture, values: values, avgs: targets)
+        let recoveryScore = categoryScore(for: .recovery,          values: values, avgs: targets)
 
         let overall = (sleepScore * weights.architectureWeight +
                        recoveryScore * weights.recoveryWeight) * 100
-
         // Hard cap: < 8 hours of sleep → overall score is capped proportionally.
         // At 8h the cap is 99 (no effect). Each 30 min short drops the ceiling by ~6 pts.
         // e.g. 7.5h → cap 92, 7h → cap 86, 6h → cap 74.
-        let sleepHours = indicators.first(where: { $0.name == "Sleep Duration" })?.value ?? 8
+        let sleepHours = values["Sleep Duration"] ?? 8
         let sleepCap = sleepHours >= 8 ? 99.0 : (sleepHours / 8.0) * 99.0
 
         let capped = min(overall, sleepCap)
 
-        return SleepScoreSummary(
-            date: Date(),
-            score:         min(max(capped.rounded(.up), 0), 99),
-            trend:         0,
-            sleepScore:    min(max(sleepScore * 100, 0), 99),
-            recoveryScore: min(max(recoveryScore * 100, 0), 99),
-            confidence:    confidence(for: indicators),
-            primarySource: determinePrimarySource(from: indicators)
+        return (
+            overall:  min(max(capped.rounded(.up), 0), 99),
+            sleep:    min(max(sleepScore * 100, 0), 99),
+            recovery: min(max(recoveryScore * 100, 0), 99)
         )
     }
 
@@ -35,19 +50,14 @@ struct SleepScoreEngine {
 
     private func categoryScore(
         for category: SleepIndicatorCategory,
-        indicators: [SleepIndicator],
+        values: [String: Double],
         avgs: [String: Double]
     ) -> Double {
-        let defs = MetricRegistry.scoredMetrics(in: category)
-        let pairs: [(Double?, Double)] = defs.map { def in
-            // Search ALL indicators by name — allows cross-category metrics (e.g. "Overnight Heart Rate"
-            // lives in .sleepArchitecture indicator but is also defined in .recovery registry).
-            let value = indicators.first(where: { $0.name == def.name }).flatMap {
-                scoreMetric(name: $0.name, value: $0.value, monthlyAvg: avgs[$0.name])
-            }
-            return (value, def.weight)
-        }
-        return weightedAverage(pairs)
+        // By name, whatever category the value was filed under: "Overnight Heart
+        // Rate" counts in both.
+        weightedAverage(MetricRegistry.scoredMetrics(in: category).map { def in
+            (values[def.name].flatMap { scoreMetric(name: def.name, value: $0, monthlyAvg: avgs[def.name]) }, def.weight)
+        })
     }
 
     // MARK: - Helpers

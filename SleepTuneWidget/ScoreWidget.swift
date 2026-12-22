@@ -53,12 +53,11 @@ private let rrColor  = Color(red: 0.15, green: 0.85, blue: 0.88)
 
 private func stageColor(_ order: Int) -> Color {
     switch order {
-    case 0:  return Color(red: 0.145, green: 0.145, blue: 0.208)                 // In Bed
-    case 1:  return Color(red: 0.482, green: 0.361, blue: 0.965).opacity(0.80)   // Deep
-    case 2:  return Color(red: 0.310, green: 0.557, blue: 0.969).opacity(0.70)   // Core
-    case 3:  return Color(red: 0.659, green: 0.333, blue: 0.969).opacity(0.78)   // REM
-    case 4:  return Color(red: 1.000, green: 0.420, blue: 0.208).opacity(0.75)   // Awake
-    default: return Color(red: 0.310, green: 0.557, blue: 0.969).opacity(0.55)
+    case 0:  return Color(red: 0.145, green: 0.145, blue: 0.208)   // In Bed
+    case 1:  return Color(red: 0.478, green: 0.322, blue: 0.941)   // Deep
+    case 3:  return Color(red: 0.325, green: 0.804, blue: 0.910)   // REM
+    case 4:  return Color(red: 0.851, green: 0.851, blue: 0.918)   // Awake
+    default: return Color(red: 0.267, green: 0.471, blue: 0.910)   // Core
     }
 }
 
