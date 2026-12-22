@@ -7,21 +7,30 @@ struct AppRootView: View {
 
     var body: some View {
         TabView {
-            SleepDashboardView(viewModel: container.dashboardViewModel)
-                .tabItem { Label("Sleep", systemImage: "moon.fill") }
-
-            FamilyFeedView(viewModel: container.familyFeedViewModel)
-                .tabItem { Label("Family", systemImage: "person.2.fill") }
-                .onAppear {
-                    syncCurrentUserScore()
-                    Task { await container.familyFeedViewModel.refresh() }
-                }
-                .onChange(of: container.dashboardViewModel.summary.score) { _, _ in syncCurrentUserScore() }
-
-            NavigationStack {
-                SettingsView(viewModel: container.settingsViewModel)
+            Tab("Sleep", systemImage: "moon.fill") {
+                SleepDashboardView(viewModel: container.dashboardViewModel)
             }
-            .tabItem { Label("Settings", systemImage: "gearshape.fill") }
+
+            Tab("Insights", systemImage: "sparkles") {
+                InsightsView(viewModel: container.insightsViewModel,
+                             savedNights: container.dashboardViewModel.savedNights,
+                             backfill: container.historyBackfill.state)
+            }
+
+            Tab("Family", systemImage: "person.2.fill") {
+                FamilyFeedView(viewModel: container.familyFeedViewModel)
+                    .onAppear {
+                        syncCurrentUserScore()
+                        Task { await container.familyFeedViewModel.refresh() }
+                    }
+                    .onChange(of: container.dashboardViewModel.summary.score) { _, _ in syncCurrentUserScore() }
+            }
+
+            Tab("Settings", systemImage: "gearshape.fill") {
+                NavigationStack {
+                    SettingsView(viewModel: container.settingsViewModel)
+                }
+            }
         }
         .tint(DS.purple)
         .colorScheme(.dark)

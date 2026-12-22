@@ -58,6 +58,8 @@ final class AppContainer {
     let tagStore: SleepTagStore
     let subjectiveRatingStore: SubjectiveRatingStore
     let historyBackfill: HistoryBackfill
+    let autoTagStore: AutoTagStore
+    let insightsViewModel: InsightsViewModel
 
     private let healthKitClient: HealthKitClient
     private let scoreEngine: SleepScoreEngine
@@ -93,6 +95,11 @@ final class AppContainer {
         vm.tagStore = tagStore
         vm.backfill = backfill
         self.dashboardViewModel = vm
+        let autoTags = AutoTagStore()
+        self.autoTagStore = autoTags
+        self.insightsViewModel = InsightsViewModel(
+            nightStore: nightStore, localStore: localStore, tagStore: tagStore, autoTagStore: autoTags
+        )
         self.settingsViewModel = SettingsViewModel(healthKitClient: healthKitClient)
         self.familyFeedViewModel = FamilyFeedViewModel(
             authService: auth,

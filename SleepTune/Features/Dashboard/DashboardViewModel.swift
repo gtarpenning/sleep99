@@ -32,6 +32,8 @@ final class DashboardViewModel {
     var alcoholResult: AlcoholHeuristic.Result?
     /// The user's confirmation for the selected night, if any.
     var alcoholConfirmed: Bool?
+    /// Goes up whenever a night is written to the store, so other tabs can follow.
+    private(set) var savedNights = 0
 
     /// Effective baselines for scoreMetric() — delegates to effectiveBaseline() which is
     /// the single source of truth for aspirational percentile targets across all metrics.
@@ -248,6 +250,7 @@ final class DashboardViewModel {
                     for: date
                 )
                 await upsertNightRecord(indicators: indicators, summary: summary, date: date)
+                savedNights += 1
             }
             if let widget { WidgetSnapshotStore.save(widget) }
             await evaluateAlcohol()

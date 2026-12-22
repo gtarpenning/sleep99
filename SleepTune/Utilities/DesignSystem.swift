@@ -37,6 +37,7 @@ enum DS {
     static let purpleDim = hex("#3B2C80")
     static let green     = hex("#39FF6A")
     static let greenDim  = hex("#0D4020")
+    static let orange    = hex("#FF9F0A")
 
     // MARK: Arc / Category Colors
     static let sleepArc       = hex("#4F8EF7")
