@@ -34,6 +34,8 @@ enum ScoringShape {
 func effectiveBaseline(name: String, stats: MetricStats?) -> Double? {
     guard let stats else { return nil }
     switch name {
+    // Compared with the usual heart rate already; a second comparison would hide a rough month.
+    case "Stress Minutes":               return nil
     case "Sleep Duration":               return max(stats.percentile(0.75), 8.0)
     case "Lowest Overnight HR":          return stats.min
     case "HRV", "Peak HRV",

@@ -24,7 +24,7 @@ struct NightPage: View {
                     if let inBed = viewModel.inBedInterval { FactRow("In bed", Self.text(inBed)) }
                     FactRow("Asleep", Self.text(timeline.interval))
                     if let timing = viewModel.wakeTiming {
-                        FactRow("Alarm, going by your mornings", WakeSummary.clock(timing.alarmMinute))
+                        FactRow("Alarm, going by your mornings", HomeMetric.clockText(minuteOfDay: timing.alarmMinute))
                     }
                 }
             }

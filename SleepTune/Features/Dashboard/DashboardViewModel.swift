@@ -20,9 +20,9 @@ final class DashboardViewModel {
     var pastNights: [NightSummary] = []
     /// The value of each metric that earns full points for the selected night.
     private(set) var targets: [String: Double] = [:]
+    /// How long the heart ran fast in the selected night, once there is a usual to compare with.
+    private(set) var stress: SleepStress?
     var sleepDebt: SleepDebtSummary?
-    /// Minute of the day the selected night ended, when known.
-    var wakeMinute: Double?
     /// The selected night's wake read against the inferred alarm; nil when no
     /// regular alarm shows up in recent wake times.
     var wakeTiming: WakeTiming.Result?
@@ -35,13 +35,8 @@ final class DashboardViewModel {
 
     /// The selected night as the Sleep tab shows it.
     var home: HomeNight {
-        HomeNight(summary: summary, indicators: indicators, targets: targets, past: pastNights,
+        HomeNight(date: selectedDate, summary: summary, indicators: indicators, targets: targets, past: pastNights,
                   activity: activitySnapshot, asleep: sleepInterval)
-    }
-
-    var wakeSummary: WakeSummary? {
-        WakeSummary(minute: wakeMinute, timing: wakeTiming, past: pastNights,
-                    dayType: DayType.classify(wakeDate: selectedDate))
     }
 
     /// The day whose activity goes with the selected night.
@@ -87,7 +82,14 @@ final class DashboardViewModel {
     let nightStore: NightRecordStore
     var tagStore: SleepTagStore?
     /// Set by the container; kicks off the one-time history import once authorized.
-    var backfill: HistoryBackfill?
+    var backfill: HistoryBackfill? {
+        didSet {
+            backfill?.onRescored = { [weak self] in
+                await self?.loadPastNights()
+                self?.recalculateScore()
+            }
+        }
+    }
 
     init(
         healthKitClient: HealthKitClient,
@@ -190,6 +192,7 @@ final class DashboardViewModel {
         isSyncing = true
         defer { isSyncing = false }
 
+        var fetched: [SleepIndicator] = []
         do {
             if authorizationState != .authorized {
                 try await healthKitClient.requestAuthorization()
@@ -199,29 +202,25 @@ final class DashboardViewModel {
                 resetDashboardData()
                 return
             }
-            let fetched = try await healthKitClient.fetchSleepIndicators(for: date)
+            fetched = try await healthKitClient.fetchSleepIndicators(for: date)
             if !fetched.isEmpty { await localStore.saveIndicators(fetched, for: date) }
-            guard isSelected(date) else { return }
-            // Also when empty: a day without sleep must not keep the last day's numbers.
-            indicators = fetched
         } catch {
             authorizationState = await healthKitClient.authorizationState()
             guard authorizationState == .authorized else {
                 resetDashboardData()
                 return
             }
-            let stored = await localStore.loadIndicators(for: date)
-            guard isSelected(date) else { return }
-            indicators = stored
+            fetched = await localStore.loadIndicators(for: date)
         }
-        // Past nights must be loaded BEFORE scoring so personal baselines are applied.
+        // The score needs the past nights to compare with, and the heart rate for stress.
         // This is the single place the score is set in this path.
+        guard isSelected(date) else { return }
+        await refreshLastNightData()
         await loadPastNights()
         guard isSelected(date) else { return }
+        // Also when empty: a day without sleep must not keep the last day's numbers.
+        indicators = fetched
         applyScore()
-        // The night record and widget need this night's stages and signals.
-        await refreshLastNightData()
-        guard isSelected(date) else { return }
         finishScoring()
     }
 
@@ -245,6 +244,12 @@ final class DashboardViewModel {
     }
 
     private func applyScore() {
+        stress = SleepStress(heartRate: lastNightHeartRateSeries?.points ?? [], usual: SleepStress.usualHeartRate(pastNights))
+        indicators.removeAll { $0.name == NightSummary.stressKey }
+        if let stress {
+            indicators.append(SleepIndicator(name: NightSummary.stressKey, detail: "Heart rate well above usual", value: stress.minutes,
+                                             unit: "min", category: .recovery, source: .appleWatch))
+        }
         summary = scoreEngine.score(indicators: indicators, weights: .default, monthlyAverages: targets)
     }
 
@@ -332,6 +337,10 @@ final class DashboardViewModel {
             }
         }
         await importLegacyCacheIfNeeded()
+        if backfill?.isComplete == true,
+           let start = Calendar.current.date(byAdding: .day, value: -NightBaseline.nights, to: today.startOfDay) {
+            try? await StressHistory.fill(nightStore, from: start, client: healthKitClient)
+        }
         await ScoreHistory.refresh(nightStore, engine: scoreEngine)
         // First run: last night was scored before there was any history to compare with.
         if hadBaseline { await loadPastNights() } else { await reloadBaselines() }
@@ -496,7 +505,7 @@ final class DashboardViewModel {
         activitySnapshot = nil
         pastNights = []
         targets = [:]
-        wakeMinute = nil
+        stress = nil
         wakeTiming = nil
     }
 
@@ -591,7 +600,6 @@ final class DashboardViewModel {
         var night = history.last(where: { cal.isDate($0.night, inSameDayAs: selected) })
             ?? NightSummary.make(night: selected, indicators: indicators, summary: summary, activity: nil)
         if night.sleepEnd == nil { night.sleepEnd = sleepIntervalIfCurrent(for: selected)?.end }
-        wakeMinute = WakeTiming.wakeMinute(night)
         wakeTiming = WakeTiming.evaluate(night: night, history: history)
     }
 

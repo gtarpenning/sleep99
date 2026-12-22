@@ -50,6 +50,13 @@ struct NightSummary: Codable, Sendable, Equatable, Identifiable {
     var minHR: Double? { metrics["Lowest Overnight HR"] }
     var hrv: Double? { metrics["HRV"] }
     var respiratoryRate: Double? { metrics["Respiratory Rate"] }
+    /// From `SleepStress`, once there are enough nights before this one.
+    var stressMinutes: Double? {
+        get { metrics[Self.stressKey] }
+        set { metrics[Self.stressKey] = newValue }
+    }
+    /// "Sleep Stress" was a 0 to 100 score that older builds stored; not the same thing.
+    static let stressKey = "Stress Minutes"
     /// Flights climbed the previous day, like `steps`.
     var flights: Double? { metrics[Self.flightsKey] }
 
@@ -101,18 +108,15 @@ struct NightSummary: Codable, Sendable, Equatable, Identifiable {
         exerciseMinutes = exerciseMinutes ?? existing.exerciseMinutes
         peakHR = peakHR ?? existing.peakHR
         vo2Max = vo2Max ?? existing.vo2Max
-        for name in [Self.flightsKey, Self.workoutEndKey, WakeTiming.metricName] {
+        for name in [Self.stressKey, Self.flightsKey, Self.workoutEndKey, WakeTiming.metricName] {
             metrics[name] = metrics[name] ?? existing.metrics[name]
         }
     }
 
-    /// Brings a night stored by an older build up to date. Sleep stress is
-    /// derived from the sleeping HR, so it follows; the score is left alone.
+    /// Brings a night stored by an older build up to date. The score is left alone.
     mutating func applyTopUp(medianHR: Double?, activity: DailyActivitySnapshot) {
         fillActivity(from: activity)
-        guard let medianHR else { return }
-        metrics["Overnight Heart Rate"] = medianHR
-        metrics["Sleep Stress"] = SleepStress.compute(hr: medianHR, hrv: hrv)
+        if let medianHR { metrics["Overnight Heart Rate"] = medianHR }
     }
 
     /// An empty, unscored night that keeps only the user's drink answer.

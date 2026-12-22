@@ -25,11 +25,8 @@ struct NightChart: View {
     var body: some View {
         VStack(spacing: 6) {
             HStack(spacing: 0) {
-                StageLanes(timeline: timeline, laneHeight: Self.laneHeight, spacing: Self.spacing, showsConnectors: false)
-                    .opacity(0.5)
-                    .overlay {
-                        SignalLine(curve: curve, highlight: signal.highlight(in: curve), interval: timeline.interval)
-                    }
+                StagesWithSignal(timeline: timeline, curve: curve, highlight: signal.highlight(in: curve),
+                                 laneHeight: Self.laneHeight, spacing: Self.spacing)
                 SignalScale(range: curve.range(including: signal.highlight(in: curve))).frame(width: Self.axisWidth)
             }
             .fixedSize(horizontal: false, vertical: true)

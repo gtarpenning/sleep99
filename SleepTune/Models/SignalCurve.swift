@@ -36,6 +36,17 @@ struct SignalCurve: Equatable, Sendable {
         }
     }
 
+    /// The points to draw, with `marked` in place of the one closest to it, so the
+    /// line runs through the reading that is named.
+    func points(through marked: Point?) -> [Point] {
+        guard let marked, let nearest = points.indices.min(by: {
+            abs(points[$0].fraction - marked.fraction) < abs(points[$1].fraction - marked.fraction)
+        }) else { return points }
+        var points = points
+        points[nearest] = marked
+        return points
+    }
+
     /// From the lowest to the highest value drawn, `marked` included.
     func range(including marked: Point? = nil) -> ClosedRange<Double>? {
         let values = points.map(\.value) + (marked.map { [$0.value] } ?? [])

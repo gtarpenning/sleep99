@@ -135,7 +135,7 @@ final class TrendsViewModel {
         case .duration: return 0.25
         case .deep, .rem, .exercise: return 8
         case .efficiency: return 2
-        case .sleepStress: return 4
+        case .sleepStress: return 15
         case .wakeLead: return 8
         case .steps: return 800
         case .flights: return 2

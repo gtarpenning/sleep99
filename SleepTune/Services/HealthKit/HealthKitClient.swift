@@ -171,10 +171,9 @@ class HealthKitClient {
         return buildSleepIndicators(from: samples).first { $0.name == WakeTiming.metricName }?.value
     }
 
-    /// Median heart rate over the primary sleep session, as stored under
-    /// "Overnight Heart Rate". Used to top up nights saved when that metric was
-    /// still an average. Nil when the night has no sleep or no heart rate.
-    func fetchSleepingHeartRate(for date: Date) async throws -> Double? {
+    /// Every heart rate reading of the primary sleep session, oldest first. Its
+    /// median is what is stored as "Overnight Heart Rate".
+    func fetchSleepingHeartRate(for date: Date) async throws -> [SleepChartPoint] {
         let sleepWindow = sleepInterval(for: date)
         let samples: [HKCategorySample] = try await fetchSamples(
             type: HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
@@ -184,11 +183,10 @@ class HealthKitClient {
             limit: HKObjectQueryNoLimit,
             sort: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]
         )
-        guard let window = asleepWindow(of: filteredToPrimarySession(samples)) else { return nil }
-        let heartRate = try await fetchHeartRateSamples(predicate: HKQuery.predicateForSamples(
+        guard let window = asleepWindow(of: filteredToPrimarySession(samples)) else { return [] }
+        return try await fetchHeartRateSamples(predicate: HKQuery.predicateForSamples(
             withStart: window.start, end: window.end, options: [.strictStartDate, .strictEndDate]
-        ))
-        return TrendMath.median(heartRate.map(\.bpm))
+        )).map { SleepChartPoint(date: $0.date, value: $0.bpm) }
     }
 
     /// When every workout in the span started and ended, oldest first.
@@ -880,22 +878,6 @@ private extension HealthKitClient {
                 category: .recovery,
                 source: .appleWatch,
                 range: 33...36
-            ))
-        }
-
-        // Sleep Stress — derived from HR + HRV, displayed in Recovery section.
-        // Surfaced regardless of category weights since it's a composite signal.
-        let hrIndicator  = indicators.first(where: { $0.name == "Overnight Heart Rate" })
-        let hrvIndicator = indicators.first(where: { $0.name == "HRV" })
-        if let stress = SleepStress.compute(hr: hrIndicator?.value, hrv: hrvIndicator?.value) {
-            indicators.append(SleepIndicator(
-                name: "Sleep Stress",
-                detail: "Composite of overnight HR + HRV · lower is better",
-                value: stress,
-                unit: "score",
-                category: .recovery,
-                source: .appleWatch,
-                range: 0...100
             ))
         }
 

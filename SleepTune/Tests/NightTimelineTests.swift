@@ -40,5 +40,10 @@ final class NightTimelineTests: XCTestCase {
         XCTAssertEqual(curve.range(), 50...50)
         XCTAssertFalse(curve.points.contains { (0.46...0.59).contains($0.fraction) })
         XCTAssertTrue(SignalCurve(series: nil, interval: interval).points.isEmpty)
+        // The line is drawn through the reading that is named, spike or not.
+        let through = curve.points(through: curve.highest)
+        XCTAssertEqual(through.count, curve.points.count)
+        XCTAssertEqual(through.map(\.value).max(), 150)
+        XCTAssertEqual(curve.points(through: nil), curve.points)
     }
 }

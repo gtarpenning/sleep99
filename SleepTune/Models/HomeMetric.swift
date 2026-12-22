@@ -17,7 +17,7 @@ enum HomeMetric: String, CaseIterable, Identifiable, Hashable, Sendable {
     case lowestHR = "Lowest Overnight HR"
     case hrv = "HRV"
     case lowestAt = "Time to Lowest HR"
-    case stress = "Sleep Stress"
+    case stress = "Stress Minutes"
     case breathing = "Respiratory Rate"
     case oxygen = "Blood Oxygen"
     case peakHRV = "Peak HRV"
@@ -48,16 +48,17 @@ enum HomeMetric: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .sleepArchitecture:
             [.asleep, .rem, .deep, .core, .bedtime, .latency, .longWakes, .efficiency, .medianHR, .remCycles]
         case .recovery:
-            [.lowestHR, .hrv, .lowestAt, .stress, .breathing, .oxygen, .medianHR, .peakHRV, .wristTemperature]
+            [.lowestHR, .hrv, .lowestAt, .stress, .breathing, .oxygen, .peakHRV, .wristTemperature]
         case .behavior:
             activity
         }
     }
 
     /// The home screen card shows the first four of these there are readings for.
+    /// Stress isn't one: it has a card of its own there.
     static func cardOrder(in category: SleepIndicatorCategory) -> [HomeMetric] {
         let first: [HomeMetric] = category == .sleepArchitecture ? [.asleep, .medianHR, .rem, .bedtime] : []
-        return first + all(in: category).filter { !first.contains($0) }
+        return first + all(in: category).filter { !first.contains($0) && $0 != .stress }
     }
 
     var direction: Direction {
@@ -77,6 +78,7 @@ enum HomeMetric: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .lowestAt: 0.01
         case .breathing, .oxygen, .wristTemperature, .vo2Max: 0.1
         case .steps: 100
+        case .stress: SleepStress.sliceLength / 60
         case .activeEnergy: 10
         default: 1
         }

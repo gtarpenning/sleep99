@@ -44,8 +44,7 @@ enum MetricRegistry {
               weight: 0.05, lowerIsBetter: true,
               hint: "0 = perfect · each long waking hurts"),
 
-        // Median HR during sleep scores in BOTH categories (see recovery entry below).
-        // Physiologically it reflects sleep quality (arousal, stress) AND cardiovascular recovery.
+        // Median HR during sleep. Recovery scores how long it ran high instead (Stress Minutes).
         .init(name: "Overnight Heart Rate",
               category: .sleepArchitecture,
               scoring: .lowerIsBetter(idealMax: 50, hardMax: 80),
@@ -127,28 +126,18 @@ enum MetricRegistry {
               scoring: .higherIsBetter(hardMin: 88, idealMin: 97), // %; 97% = perfect
               weight: 0.03, lowerIsBetter: false, hint: nil),
 
-        // Weight 0 = tracked for history / display but excluded from score
-
-        // Median HR during sleep — light scoring signal (~9% of recovery after normalisation)
-        // and drives the ambient colour on the hero view.
-        .init(name: "Overnight Heart Rate",
-              category: .recovery,
-              scoring: .lowerIsBetter(idealMax: 50, hardMax: 80),
-              weight: 0.10, lowerIsBetter: true, hint: nil),
-
         .init(name: "Wrist Temperature",
               category: .recovery,
               scoring: .lowerIsBetterRelative(hardMaxDelta: 1.0),  // ≤ avg = perfect; avg+1°C = 0
               weight: 0.02, lowerIsBetter: true,
               hint: "cooler than your average is better"),
 
-        // Sleep Stress — composite of HR + HRV. Tracked & displayed but weight 0
-        // so it doesn't double-count with the HR and HRV metrics it derives from.
-        .init(name: "Sleep Stress",
+        // Minutes with a heart rate well above the person's own usual, from `SleepStress`.
+        // Already relative to them, so the limits are the same for everyone.
+        .init(name: "Stress Minutes",
               category: .recovery,
-              scoring: .lowerIsBetter(idealMax: 25, hardMax: 75),
-              weight: 0, lowerIsBetter: true,
-              hint: "low autonomic stress is better"),
+              scoring: .lowerIsBetter(idealMax: 15, hardMax: 240),
+              weight: 0.10, lowerIsBetter: true, hint: nil),
     ]
 
     // MARK: - Lookups

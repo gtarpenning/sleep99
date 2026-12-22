@@ -22,7 +22,7 @@ final class HistoryBackfill {
     nonisolated static let medianTopUpKey = "backfill.medianHRTopUpDone"
     nonisolated static let medianCursorKey = "backfill.medianHRTopUpCursor"
     nonisolated static let workoutTopUpKey = "backfill.workoutTopUpDone"
-    nonisolated static let rescoreKey = "backfill.rescoreDone"
+    nonisolated static let rescoreKey = "backfill.stressRescoreDone"
     static let wakeTopUpNights = 120
     static let maxNights   = 365
     /// Long enough to look past a holiday without the watch.
@@ -30,6 +30,8 @@ final class HistoryBackfill {
     static let batchSize   = 14
 
     private(set) var state: State = .idle
+    /// Called once the scores of older nights have changed.
+    var onRescored: (() async -> Void)?
 
     private let healthKitClient: HealthKitClient
     private let scoreEngine: SleepScoreEngine
@@ -61,13 +63,18 @@ final class HistoryBackfill {
         }
     }
 
-    /// Imported nights are scored one by one, before there is a past to score them
-    /// against. Once all of them are in, this puts that right.
+    /// Imported nights are scored one by one, before there is a past to compare them
+    /// with. Once all of them are in, this adds their stress and puts the scores right.
+    /// Picks up where it stopped if the app is closed or HealthKit is locked.
     private func rescore() async {
         guard isComplete, defaults.bool(forKey: Self.medianTopUpKey),
-              !defaults.bool(forKey: Self.rescoreKey), !Task.isCancelled else { return }
+              !defaults.bool(forKey: Self.rescoreKey), !Task.isCancelled,
+              await healthKitClient.authorizationState() == .authorized else { return }
+        do { try await StressHistory.fill(store, client: healthKitClient) } catch { return }
+        guard !Task.isCancelled else { return }
         await ScoreHistory.refresh(store, engine: scoreEngine)
         defaults.set(true, forKey: Self.rescoreKey)
+        await onRescored?()
     }
 
     /// One-time pass over nights saved when "Overnight Heart Rate" was still an
@@ -83,7 +90,9 @@ final class HistoryBackfill {
             guard !Task.isCancelled else { return }
             let previousDay = Calendar.current.date(byAdding: .day, value: -1, to: night.night) ?? night.night
             let median: Double?
-            do { median = try await healthKitClient.fetchSleepingHeartRate(for: night.night) } catch { return }
+            do {
+                median = TrendMath.median(try await healthKitClient.fetchSleepingHeartRate(for: night.night).map(\.value))
+            } catch { return }
             let activity = await healthKitClient.fetchActivitySnapshot(for: previousDay)
             try? await store.update(key: night.key) { $0.applyTopUp(medianHR: median, activity: activity) }
             defaults.set(night.key, forKey: Self.medianCursorKey)
@@ -207,6 +216,7 @@ final class HistoryBackfill {
         }
 
         guard !Task.isCancelled else { return }
+        try? await StressHistory.clear(store)   // `rescore` adds it again, with every night in.
         defaults.set(true, forKey: Self.completeKey)
         state = .complete(nights: written)
     }

@@ -20,7 +20,7 @@ struct SignalLine: View {
             }
             var line = Path()
             var last: SignalCurve.Point?
-            for point in curve.points {
+            for point in curve.points(through: highlight) {
                 if let last, point.fraction - last.fraction < Self.gap { line.addLine(to: place(point)) } else { line.move(to: place(point)) }
                 last = point
             }

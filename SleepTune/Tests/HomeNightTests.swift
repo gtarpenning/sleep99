@@ -10,7 +10,7 @@ final class HomeNightTests: XCTestCase {
         }
         let summary = SleepScoreSummary(date: today, score: score, trend: 0, sleepScore: 80, recoveryScore: 80,
                                         confidence: 1, primarySource: .appleWatch)
-        return HomeNight(summary: summary, indicators: [], targets: [:], past: nights, activity: nil, asleep: nil)
+        return HomeNight(date: today, summary: summary, indicators: [], targets: [:], past: nights, activity: nil, asleep: nil)
     }
 
     func testComparesWithTheUsualScore() {
@@ -18,25 +18,20 @@ final class HomeNightTests: XCTestCase {
         XCTAssertEqual(night(score: 81, past: scores).scoreComparison, "5 under your usual")
         XCTAssertEqual(night(score: 90, past: scores).scoreComparison, "4 over your usual")
         XCTAssertEqual(night(score: 86, past: scores).scoreComparison, "Same as your usual")
-        XCTAssertEqual(night(score: 81, past: scores).trail, [86, 88, 90, 92, 94, 99, 81])
+        let usual = night(score: 86, past: scores).usualScore
+        XCTAssertGreaterThan(usual?.position(of: 97) ?? 0, 1)
+        XCTAssertLessThan(usual?.position(of: 60) ?? 1, 0)
     }
 
     func testTooFewNightsToCompare() {
-        XCTAssertEqual(night(score: 81, past: [80, 90]).scoreComparison, "Your trends")
-        XCTAssertEqual(night(score: 0, past: [80, 90]).trail, [80, 90])
+        XCTAssertNil(night(score: 81, past: [80, 90]).scoreComparison)
+        XCTAssertNil(night(score: 81, past: [80, 90]).usualScore)
     }
 
-    func testWakeWithoutAnAlarm() {
-        let today = Date().startOfDay
-        let past = (1...8).map { offset in
-            NightSummary(night: Calendar.current.date(byAdding: .day, value: -offset, to: today)!, score: 80, sleepScore: 80,
-                         recoveryScore: 80, metrics: [WakeTiming.metricName: 8 + Double(offset % 3) * 0.5], dayType: .weekday)
-        }
-        func detail(_ minute: Double) -> String? { WakeSummary(minute: minute, timing: nil, past: past, dayType: .weekday)?.detail }
-        XCTAssertEqual(detail(8.5 * 60), "About your usual")
-        XCTAssertEqual(detail(9.5 * 60), "1h 0m later than usual")
-        XCTAssertEqual(detail(8 * 60), "30 min earlier than usual")
-        XCTAssertNil(WakeSummary(minute: nil, timing: nil, past: past, dayType: .weekday))
-        XCTAssertEqual(WakeSummary(minute: 480, timing: nil, past: [], dayType: .weekday)?.detail, "This morning")
+    /// Every day keeps its place, so a missed night is a hole and not a shorter month.
+    func testTrailHasAPlaceForEveryDay() {
+        XCTAssertEqual(night(score: 81, past: [80, 0, 90]).trail, Array(repeating: nil, count: 26) + [80, nil, 90, 81])
+        XCTAssertEqual(night(score: 0, past: [80, 90]).trail.suffix(3), [80, 90, nil])
+        XCTAssertEqual(night(score: 81, past: Array(repeating: 70, count: 30)).trail, Array(repeating: 70, count: 29) + [81])
     }
 }

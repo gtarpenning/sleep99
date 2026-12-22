@@ -36,7 +36,7 @@ extension HomeMetric {
     func text(_ value: Double, asleep: DateInterval? = nil) -> String {
         switch self {
         case .asleep: return DurationText.hoursMinutes(value)
-        case .rem, .deep, .core, .exercise: return Self.minutesText(value)
+        case .rem, .deep, .core, .exercise, .stress: return Self.minutesText(value)
         case .latency: return "\(Self.whole(value)) min"
         case .bedtime: return Self.clockText(hoursFromNoon: value)
         case .medianHR, .lowestHR, .peakHR: return "\(Self.whole(value)) bpm"
@@ -52,7 +52,7 @@ extension HomeMetric {
                 .formatted(.measurement(width: .narrow, numberFormatStyle: .number.precision(.fractionLength(1))))
         case .activeEnergy: return "\(Self.whole(value)) kcal"
         case .vo2Max: return Self.tenths(value)
-        case .steps, .flights, .longWakes, .remCycles, .stress: return Self.whole(value)
+        case .steps, .flights, .longWakes, .remCycles: return Self.whole(value)
         }
     }
 
@@ -87,6 +87,7 @@ extension HomeMetric {
         case .lowestHR: return "A raised lowest heart rate"
         case .hrv: return "Low HRV"
         case .lowestAt: return "A late lowest heart rate"
+        case .stress: return "High stress"
         case .breathing: return "Fast breathing"
         case .oxygen: return "Low oxygen"
         case .peakHRV: return "A low HRV peak"
@@ -110,15 +111,16 @@ extension HomeMetric {
         case .longWakes: "Times you were awake for ten minutes or more between two stretches of sleep."
         case .efficiency: "Share of the night you were really asleep."
         case .medianHR:
-            "The middle of all heart rate readings while you slept, so a few spikes don't count. It earns points under both "
-                + "Sleep and Recovery."
+            "The middle of all heart rate readings while you slept, so a few spikes don't count."
         case .remCycles: "Separate stretches of REM of five minutes or more."
         case .lowestHR: "The lowest reading while you slept, against your lowest of the last 30 nights."
         case .hrv: "Average heart rate variability while you slept. Your better nights of the last 30 set the target."
         case .lowestAt:
             "When your heart rate was at its lowest. In the first third of the night is best: the later it comes, the longer "
                 + "your body was still busy with the day."
-        case .stress: "Heart rate and HRV put together, from 0 to 100. It doesn't count towards your score."
+        case .stress:
+            "How long your heart beat at least 5 a minute faster than usual. Usual is the middle of your median heart rates "
+                + "over the last 30 nights. Up to 15 minutes earns full points and four hours earns none."
         case .breathing: "Average breaths a minute while you slept."
         case .oxygen: "Average blood oxygen overnight. 97% or more earns full points."
         case .peakHRV: "The highest single HRV reading of the night."
@@ -139,6 +141,10 @@ extension HomeMetric {
         let minute = (date.timeIntervalSinceReferenceDate / 60).rounded() * 60
         return Date(timeIntervalSinceReferenceDate: minute).formatted(date: .omitted, time: .shortened)
             .replacing("AM", with: "am").replacing("PM", with: "pm")
+    }
+
+    static func clockText(minuteOfDay minute: Double) -> String {
+        clockText(Date().startOfDay.addingTimeInterval(minute.rounded() * 60))
     }
 
     private static func clockText(hoursFromNoon: Double) -> String {

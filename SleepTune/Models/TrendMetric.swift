@@ -31,12 +31,12 @@ enum TrendMetric: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var unit: String {
         switch self {
-        case .score, .steps, .flights, .sleepStress: return ""
+        case .score, .steps, .flights: return ""
         case .sleepingHR, .peakHR: return "bpm"
         case .hrv:             return "ms"
         case .respiratoryRate: return "br/min"
         case .duration:        return "h"
-        case .deep, .rem, .exercise, .wakeLead: return "min"
+        case .deep, .rem, .exercise, .sleepStress, .wakeLead: return "min"
         case .efficiency:      return "%"
         case .vo2Max:          return "mL/kg/min"
         }
@@ -91,7 +91,7 @@ enum TrendMetric: String, CaseIterable, Identifiable, Codable, Sendable {
         case .deep:            return n.deepMinutes
         case .rem:             return n.remMinutes
         case .efficiency:      return n.efficiencyPercent
-        case .sleepStress:     return n.metrics["Sleep Stress"]
+        case .sleepStress:     return n.stressMinutes
         // Derived: present only on nights run through `WakeTiming.annotate`.
         case .wakeLead:        return n.metrics[WakeTiming.leadMetricName]
         case .steps:           return n.steps

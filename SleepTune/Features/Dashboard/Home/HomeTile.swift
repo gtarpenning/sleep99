@@ -1,12 +1,12 @@
 import SwiftUI
 
 /// Small card with one big value: a title, the value with room for a picture
-/// next to it, and a line that puts it in place.
-struct HomeTile<Picture: View>: View {
+/// next to it, and one more thing under it.
+struct HomeTile<Picture: View, Footer: View>: View {
     let title: String
     let value: String
-    let detail: String
     @ViewBuilder let picture: Picture
+    @ViewBuilder let footer: Footer
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -21,9 +21,7 @@ struct HomeTile<Picture: View>: View {
                 picture
             }
             .frame(minHeight: 28)
-            Text(detail)
-                .font(.footnote)
-                .foregroundStyle(DS.textSecondary)
+            footer
         }
         .lineLimit(1)
         .minimumScaleFactor(0.75)
