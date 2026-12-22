@@ -78,3 +78,18 @@ If SwiftData is configured to use CloudKit:
 ## PR instructions
 
 - If installed, make sure SwiftLint returns no warnings or errors before committing.
+
+
+## Shipping
+
+The user never manages builds. When a feature or fix they asked for is finished, ship it without being asked:
+
+1. Commit and push the branch (it must contain everything on `origin/main`).
+2. Run `scripts/ship.sh "What changed, for the testers"` in the background; it takes a while.
+3. Tell the user the build number once the script reports the testers' state.
+
+- The script builds the pushed commit in its own checkout, runs the unit tests, signs, uploads, waits for Apple, gives the build to every tester group and pushes the tag `b<N>`. There is no CI and no runner.
+- Build numbers come from TestFlight; never edit `CURRENT_PROJECT_VERSION`. Raise `MARKETING_VERSION` only when the script says the version is closed.
+- `SHIP_DRY_RUN=1` stops after signing. If it fails after "Uploaded build N", finish with `scripts/ship.sh --distribute N` instead of shipping again.
+- The App Store Connect key is in the login Keychain (`secret list`: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64`).
+- Files are registered by hand in `SleepTune.xcodeproj`. `project.yml` is out of date; do not run xcodegen.

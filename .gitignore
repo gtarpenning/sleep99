@@ -28,3 +28,9 @@ package-lock.json
 
 # Serena tool cache
 .serena/
+
+# fastlane
+build_output/
+fastlane/report.xml
+fastlane/README.md
+.bundle/

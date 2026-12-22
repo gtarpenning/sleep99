@@ -1,106 +1,134 @@
+# Run through scripts/ship.sh, which checks the commit, runs the tests and supplies the App Store Connect key.
 default_platform(:ios)
 
+APP_ID    = "com.sleep-tune.app"
+WIDGET_ID = "com.sleep-tune.app.widget"
+TEAM_ID   = "JL39GTJ62X"
+PROJECT   = "SleepTune.xcodeproj"
+TARGETS   = { "SleepTune" => APP_ID, "SleepTuneWidgetExtension" => WIDGET_ID }.freeze
+
+# A version that is approved or live on the App Store takes no more TestFlight builds: the upload is refused after
+# the whole build. Ask first.
+CLOSED_STATES = %w[PENDING_DEVELOPER_RELEASE PROCESSING_FOR_APP_STORE PENDING_APPLE_RELEASE READY_FOR_SALE
+                   REPLACED_WITH_NEW_VERSION REMOVED_FROM_SALE DEVELOPER_REMOVED_FROM_SALE].freeze
+
+def connect!
+  Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(
+    key_id: ENV.fetch("ASC_KEY_ID"), issuer_id: ENV.fetch("ASC_ISSUER_ID"), key: ENV.fetch("ASC_KEY_CONTENT")
+  )
+  Spaceship::ConnectAPI::App.find(APP_ID) || UI.user_error!("No App Store Connect app for #{APP_ID}")
+end
+
+def marketing_version
+  get_version_number(xcodeproj: PROJECT, target: "SleepTune")
+end
+
+def assert_version_open!(app, version)
+  state = app.get_app_store_versions.find { |v| v.version_string == version }&.app_store_state
+  return unless CLOSED_STATES.include?(state)
+  UI.user_error!("Version #{version} is #{state} on the App Store. Raise MARKETING_VERSION in #{PROJECT} first.")
+end
+
+# Waits for Apple to process the build, then gives it to every tester group. External testers also need Beta App
+# Review, which is submitted here. Safe to repeat.
+def distribute_build!(app, version, number, wait_minutes: 40)
+  states = Spaceship::ConnectAPI::Build::ProcessingState
+  deadline = Time.now + wait_minutes * 60
+  build = nil
+  loop do
+    build = Spaceship::ConnectAPI::Build.all(
+      app_id: app.id, version: version, build_number: number.to_s, sort: "-uploadedDate", limit: 1
+    ).first
+    if build
+      UI.user_error!("Apple rejected build #{number}: #{build.processing_state}") if [states::FAILED, states::INVALID].include?(build.processing_state)
+      break if build.processing_state == states::VALID && build.build_beta_detail
+    end
+    UI.user_error!("Build #{number} was not ready after #{wait_minutes} minutes") if Time.now > deadline
+    UI.message("Waiting for Apple to process build #{number}...")
+    sleep 30
+  end
+
+  internal, external = app.get_beta_groups.partition(&:is_internal_group)
+  add = lambda do |groups|
+    # Internal groups with "all builds" get each one by themselves and refuse to be told.
+    missing = groups.reject { |g| g.has_access_to_all_builds || g.fetch_builds.any? { |b| b.id == build.id } }
+    build.add_beta_groups(beta_groups: missing) unless missing.empty?
+  end
+  add.call(internal)
+  if external.any?
+    build.post_beta_app_review_submission if build.build_beta_detail.ready_for_beta_submission?
+    add.call(external)
+  end
+
+  # Say what App Store Connect says, not what was asked of it.
+  detail = Spaceship::ConnectAPI::Build.get(build_id: build.id, includes: "buildBetaDetail").build_beta_detail
+  UI.success("Build #{number}: internal testers #{detail.internal_build_state}, external testers #{detail.external_build_state}")
+end
+
+# b<N> on the commit the build was made from, so "what's in build N" is one git command.
+def tag_build!(number)
+  sh("git", "tag", "-a", "b#{number}", "-m", "Build #{number}\n\n#{ENV['RELEASE_NOTES']}")
+  sh("git", "push", "-q", "origin", "b#{number}")
+rescue StandardError => e
+  UI.important("Build #{number} is uploaded, but tagging it failed: #{e.message}")
+end
+
 platform :ios do
-
-  desc "Build and upload to TestFlight"
-  # CI sets MATCH_KEYCHAIN_NAME=build.keychain and MATCH_KEYCHAIN_PASSWORD="".
+  desc "Build, upload to TestFlight, and hand the build to the testers"
   lane :beta do
+    app = connect!
     api_key = app_store_connect_api_key(
-      key_id:               ENV["ASC_KEY_ID"],
-      issuer_id:            ENV["ASC_ISSUER_ID"],
-      key_content:          ENV["ASC_KEY_CONTENT"],
-      is_key_content_base64: false,
-      in_house:             false
+      key_id: ENV["ASC_KEY_ID"], issuer_id: ENV["ASC_ISSUER_ID"], key_content: ENV["ASC_KEY_CONTENT"], in_house: false
     )
+    version = marketing_version
+    assert_version_open!(app, version)
 
-    # Profiles + dist cert for the app and the widget extension (see Matchfile).
-    match(
-      type:              "appstore",
-      readonly:          true,
-      api_key:           api_key,
-      keychain_name:     ENV.fetch("MATCH_KEYCHAIN_NAME", "login.keychain"),
-      keychain_password: ENV["MATCH_KEYCHAIN_PASSWORD"]
-    )
+    # One above TestFlight's latest, passed to the build rather than committed. With no builds of this version yet it
+    # starts at 1; any other failure raises instead of guessing.
+    number = latest_testflight_build_number(
+      api_key: api_key, app_identifier: APP_ID, version: version, initial_build_number: 0
+    ).to_i + 1
+    UI.message("Building #{version} (#{number})")
 
-    # Bump and commit first so the signing edits below never end up in git.
-    current_build = latest_testflight_build_number(
-      api_key:        api_key,
-      app_identifier: "com.sleep-tune.app"
-    ) rescue 0
-    increment_build_number(
-      build_number: (current_build.to_i + 1).to_s,
-      xcodeproj:    "SleepTune.xcodeproj"
-    )
-    commit_version_bump(
-      message:   "chore: bump build number [skip ci]",
-      xcodeproj: "SleepTune.xcodeproj",
-      force:     true
-    )
-
-    profiles = {
-      "com.sleep-tune.app"        => ENV["sigh_com.sleep-tune.app_appstore_profile-name"],
-      "com.sleep-tune.app.widget" => ENV["sigh_com.sleep-tune.app.widget_appstore_profile-name"]
-    }
-    { "SleepTune" => "com.sleep-tune.app", "SleepTuneWidgetExtension" => "com.sleep-tune.app.widget" }.each do |target, bundle_id|
+    # Fetches the App Store profile for each bundle ID, or makes a new one when Apple has invalidated it (a capability
+    # was added, a certificate expired). Signs with the Apple Distribution certificate in the login keychain.
+    profiles = TARGETS.values.to_h do |bundle_id|
+      get_provisioning_profile(api_key: api_key, app_identifier: bundle_id, output_path: "./build_output",
+                               filename: "#{bundle_id}.mobileprovision", skip_install: false)
+      [bundle_id, lane_context[SharedValues::SIGH_NAME]]
+    end
+    TARGETS.each do |target, bundle_id|
       update_code_signing_settings(
-        path:                  "SleepTune.xcodeproj",
-        targets:               [target],
-        build_configurations:  ["Release"],
-        use_automatic_signing: false,
-        team_id:               "JL39GTJ62X",
-        code_sign_identity:    "Apple Distribution",
-        profile_name:          profiles[bundle_id],
-        bundle_identifier:     bundle_id
+        path: PROJECT, targets: [target], build_configurations: ["Release"], use_automatic_signing: false,
+        team_id: TEAM_ID, code_sign_identity: "Apple Distribution", profile_name: profiles[bundle_id],
+        bundle_identifier: bundle_id
       )
     end
 
-    gym(
-      scheme:           "SleepTune",
-      project:          "SleepTune.xcodeproj",
-      configuration:    "Release",
-      export_method:    "app-store",
-      output_directory: "./build_output",
-      output_name:      "SleepTune.ipa",
-      clean:            true,
-      export_options: {
-        method:               "app-store",
-        teamID:               "JL39GTJ62X",
-        provisioningProfiles: profiles,
-        signingStyle:         "manual"
-      }
+    build_app(
+      project: PROJECT, scheme: "SleepTune", configuration: "Release", clean: false,
+      derived_data_path: ENV["SHIP_DERIVED_DATA"], output_directory: "./build_output", output_name: "SleepTune.ipa",
+      xcargs: "CURRENT_PROJECT_VERSION=#{number} -jobs 4",
+      export_method: "app-store",
+      export_options: { method: "app-store-connect", teamID: TEAM_ID, signingStyle: "manual",
+                        provisioningProfiles: profiles, manageAppVersionAndBuildNumber: false }
     )
+    if ENV["SHIP_DRY_RUN"].to_s == "1"
+      UI.success("Dry run: #{lane_context[SharedValues::IPA_OUTPUT_PATH]} is built and signed; nothing was uploaded")
+      next
+    end
 
-    pilot(
-      api_key:                           api_key,
-      app_identifier:                    "com.sleep-tune.app",
-      ipa:                               "./build_output/SleepTune.ipa",
-      skip_waiting_for_build_processing: true,
-      changelog: ENV.fetch("RELEASE_NOTES", "Automated build")
+    upload_to_testflight(
+      api_key: api_key, app_identifier: APP_ID, ipa: "./build_output/SleepTune.ipa",
+      skip_waiting_for_build_processing: true, changelog: ENV.fetch("RELEASE_NOTES")
     )
-
-    # Drop the manual-signing edits, then publish the bump commit.
-    reset_git_repo(force: true, files: ["SleepTune.xcodeproj/project.pbxproj"])
-    push_to_git_remote
+    UI.success("Uploaded build #{number}")
+    tag_build!(number)
+    distribute_build!(app, version, number)
   end
 
-  desc "Bootstrap certs (run once, or re-run after adding capabilities/targets)"
-  lane :bootstrap_certs do
-    api_key = app_store_connect_api_key(
-      key_id:               ENV["ASC_KEY_ID"],
-      issuer_id:            ENV["ASC_ISSUER_ID"],
-      key_content:          ENV["ASC_KEY_CONTENT"],
-      is_key_content_base64: false,
-      in_house:             false
-    )
-
-    # force: regenerate profiles so new capabilities (App Groups, iCloud) and
-    # the widget bundle ID are picked up. Certificates are reused if valid.
-    match(
-      type:     "appstore",
-      readonly: false,
-      force:    true,
-      api_key:  api_key
-    )
+  desc "Finish a build that uploaded but didn't reach the testers: distribute build:7"
+  lane :distribute do |options|
+    distribute_build!(connect!, marketing_version, options.fetch(:build))
   end
-
 end
