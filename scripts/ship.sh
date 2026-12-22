@@ -95,8 +95,11 @@ if grep -qx "$tree" "$cache/green" 2>/dev/null; then
   say "Tests already passed on exactly this code"
 else
   say "Unit tests"
+  # By ID: given a name, xcodebuild only looks on the newest iOS installed.
+  device="$(xcrun simctl list devices available | grep -F "    $simulator (" | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | tail -1 || true)"
+  [ -n "$device" ] || fail "no simulator called $simulator; set SHIP_SIMULATOR to one from: xcrun simctl list devices"
   if ! nice -n 10 xcodebuild test -project SleepTune.xcodeproj -scheme SleepTune \
-      -destination "platform=iOS Simulator,name=$simulator" -derivedDataPath "$derived" \
+      -destination "platform=iOS Simulator,id=$device" -derivedDataPath "$derived" \
       -jobs 4 -parallel-testing-enabled NO > "$logs/test.log" 2>&1; then
     grep -E "error:|\*\* " "$logs/test.log" | sort -u | tail -20
     fail "tests failed; nothing was shipped. Log: $logs/test.log"
