@@ -40,19 +40,16 @@ struct ScoreBreakdown: Equatable, Sendable {
 
     var cardReadings: [MetricReading] {
         let ordered = HomeMetric.cardOrder(in: category).compactMap { metric in readings.first { $0.metric == metric } }
-        let useful = ordered.filter { !$0.isAlwaysZero && !($0.metric == .medianHR && category == .recovery) }
-        return Array(useful.prefix(Self.cardRows))
+        return Array(ordered.filter { !$0.isAlwaysZero }.prefix(Self.cardRows))
     }
 
     var hiddenCount: Int { readings.count - cardReadings.count }
 
     /// Readings left off the card that are worse than usual, so that nothing bad
-    /// hides behind "5 more". Median HR is on the Sleep card already.
+    /// hides behind "5 more". Stress is on a card of its own.
     var hiddenBadCount: Int {
         let shown = Set(cardReadings.map(\.metric))
-        return readings.count {
-            $0.tone == .bad && !shown.contains($0.metric) && !($0.metric == .medianHR && category == .recovery)
-        }
+        return readings.count { $0.tone == .bad && !shown.contains($0.metric) && $0.metric != .stress }
     }
 
     /// Costliest first; metrics that lost nothing are left out.

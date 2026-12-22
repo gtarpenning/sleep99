@@ -2,62 +2,74 @@ import XCTest
 @testable import SleepTune
 
 final class SleepStressTests: XCTestCase {
+    private let bedtime = Date().startOfDay
 
-    func testReturnsNilWhenBothInputsMissing() {
-        XCTAssertNil(SleepStress.compute(hr: nil, hrv: nil))
+    /// One reading a minute, `rates` giving each five-minute slice's heart rate.
+    private func readings(_ rates: [Double]) -> [SleepChartPoint] {
+        rates.enumerated().flatMap { slice, rate in
+            (0..<5).map { SleepChartPoint(date: bedtime.addingTimeInterval(Double(slice * 5 + $0) * 60), value: rate) }
+        }
     }
 
-    func testIdealHRAndHRVProduceLowStress() {
-        // Resting HR of 50 + HRV of 60 = essentially zero stress.
-        let stress = SleepStress.compute(hr: 50, hrv: 60)
-        XCTAssertNotNil(stress)
-        XCTAssertLessThan(stress!, 5)
+    func testCountsTheTimeWellAboveUsual() {
+        let stress = SleepStress(heartRate: readings([50, 54.9, 55, 70, 45, 50]), usual: 50)
+        XCTAssertEqual(stress?.minutes, 10)
+        XCTAssertEqual(stress?.slices.map(\.isRaised), [false, false, true, true, false, false])
+        XCTAssertEqual(stress?.slices.last?.start, bedtime.addingTimeInterval(25 * 60))
     }
 
-    func testHighHRAndLowHRVProduceHighStress() {
-        // Bad readings — should be high stress.
-        let stress = SleepStress.compute(hr: 80, hrv: 15)
-        XCTAssertNotNil(stress)
-        XCTAssertGreaterThan(stress!, 80)
+    func testASpikeIsNotStress() {
+        var night = readings(Array(repeating: 50, count: 12))
+        night[17] = SleepChartPoint(date: night[17].date, value: 140)
+        XCTAssertEqual(SleepStress(heartRate: night, usual: 50)?.minutes, 0)
     }
 
-    func testStressIsMonotonicInHR() {
-        // Holding HRV constant, higher HR → higher stress.
-        let lowHR = SleepStress.compute(hr: 55, hrv: 50)!
-        let midHR = SleepStress.compute(hr: 65, hrv: 50)!
-        let highHR = SleepStress.compute(hr: 75, hrv: 50)!
-        XCTAssertLessThan(lowHR, midHR)
-        XCTAssertLessThan(midHR, highHR)
+    func testNeedsReadingsAndAUsual() {
+        XCTAssertNil(SleepStress(heartRate: [], usual: 50))
+        XCTAssertNil(SleepStress(heartRate: readings([50]), usual: nil))
+        XCTAssertNil(SleepStress.usualHeartRate(nights(9)))
+        XCTAssertEqual(SleepStress.usualHeartRate(nights(10)), 50)
     }
 
-    func testStressIsMonotonicInHRV() {
-        // Holding HR constant, lower HRV → higher stress.
-        let highHRV = SleepStress.compute(hr: 60, hrv: 60)!
-        let midHRV  = SleepStress.compute(hr: 60, hrv: 35)!
-        let lowHRV  = SleepStress.compute(hr: 60, hrv: 15)!
-        XCTAssertLessThan(highHRV, midHRV)
-        XCTAssertLessThan(midHRV, lowHRV)
+    func testPointsFallFromAQuarterOfAnHourToFourHours() throws {
+        let stats = MetricStats(values: Array(repeating: 100, count: 30))
+        XCTAssertNil(effectiveBaseline(name: NightSummary.stressKey, stats: stats))
+        func points(_ minutes: Double) throws -> Double {
+            try XCTUnwrap(scoreMetric(name: NightSummary.stressKey, value: minutes, monthlyAvg: nil))
+        }
+        XCTAssertEqual(try points(0), 1)
+        XCTAssertEqual(try points(15), 1)
+        XCTAssertEqual(try points(127.5), 0.5, accuracy: 0.001)
+        XCTAssertEqual(try points(300), 0)
     }
 
-    func testBaselineRelativeMode() {
-        // With personal baselines, stress should be low when actual matches baseline,
-        // even if absolute values are elevated.
-        let stress = SleepStress.compute(hr: 65, hrv: 35, hrBaseline: 65, hrvBaseline: 35)
-        XCTAssertNotNil(stress)
-        XCTAssertLessThan(stress!, 5)
+    /// Stored nights get theirs from the nights before them, and only once.
+    @MainActor
+    func testFillsInStoredNights() async throws {
+        let store = NightRecordStore(modelContainer: NightRecordStore.makeContainer(inMemory: true))
+        var stored = nights(12)
+        stored[11].stressMinutes = 95
+        try await store.upsert(stored)
+        let client = FixedHeartRateClient(heartRate: readings([50, 60, 60, 60]))
+        try await StressHistory.fill(store, client: client)
+        let minutes = try await store.records(from: .distantPast, to: Date()).map(\.stressMinutes)
+        XCTAssertEqual(minutes, Array(repeating: nil, count: 10) + [15, 95])
     }
 
-    func testSingleSignalFallback() {
-        // With only HR, the result is still meaningful (component doubled to fill 0–100).
-        let stressOnlyHR = SleepStress.compute(hr: 80, hrv: nil)
-        XCTAssertNotNil(stressOnlyHR)
-        XCTAssertGreaterThan(stressOnlyHR!, 75)
+    private func nights(_ count: Int) -> [NightSummary] {
+        (1...count).reversed().compactMap { offset in
+            Calendar.current.date(byAdding: .day, value: -offset, to: Date().startOfDay).map {
+                NightSummary(night: $0, score: 80, sleepScore: 80, recoveryScore: 80,
+                             metrics: ["Sleep Duration": 8, "Overnight Heart Rate": 50], dayType: .weekday)
+            }
+        }
     }
+}
 
-    func testLabelBuckets() {
-        XCTAssertEqual(SleepStress.label(for: 10), "Low")
-        XCTAssertEqual(SleepStress.label(for: 30), "Moderate")
-        XCTAssertEqual(SleepStress.label(for: 60), "Elevated")
-        XCTAssertEqual(SleepStress.label(for: 90), "High")
-    }
+private final class FixedHeartRateClient: HealthKitClient {
+    private let heartRate: [SleepChartPoint]
+
+    init(heartRate: [SleepChartPoint]) { self.heartRate = heartRate }
+
+    override func fetchSleepingHeartRate(for date: Date) async throws -> [SleepChartPoint] { heartRate }
 }

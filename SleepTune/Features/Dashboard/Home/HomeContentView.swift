@@ -23,8 +23,7 @@ struct HomeContentView: View {
                 }
                 if let timeline = NightTimeline(stages: viewModel.lastNightStages) {
                     NightCard(timeline: timeline,
-                              heartRate: SignalCurve(series: viewModel.lastNightHeartRateSeries, interval: timeline.interval),
-                              usualHeartRate: night.usualHeartRate)
+                              heartRate: SignalCurve(series: viewModel.lastNightHeartRateSeries, interval: timeline.interval))
                 }
             }
             .contentShape(.rect)
@@ -37,7 +36,7 @@ struct HomeContentView: View {
                 }
                 SideBySide {
                     if let debt = viewModel.sleepDebt { SleepDebtTile(debt: debt) }
-                    if let wake = viewModel.wakeSummary { WakeTile(wake: wake) }
+                    if let stress = viewModel.stress { StressTile(stress: stress) }
                 }
             }
             if !night.yesterday.isEmpty {

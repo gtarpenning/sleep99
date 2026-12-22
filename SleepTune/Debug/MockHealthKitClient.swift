@@ -22,8 +22,8 @@ final class MockHealthKitClient: HealthKitClient {
         nil
     }
 
-    override func fetchSleepingHeartRate(for date: Date) async throws -> Double? {
-        nil
+    override func fetchSleepingHeartRate(for date: Date) async throws -> [SleepChartPoint] {
+        []
     }
 
     override func fetchWorkoutTimes(from start: Date, to end: Date) async throws -> [DateInterval] {

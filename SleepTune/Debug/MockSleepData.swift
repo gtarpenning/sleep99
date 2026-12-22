@@ -252,13 +252,6 @@ enum MockSleepData {
                        value: 97,
                        unit: "%", category: .recovery, source: .appleWatch,
                        range: 90...100),
-
-        // Derived the same way HealthKitClient does, from the HR and HRV above.
-        SleepIndicator(name: "Sleep Stress",
-                       detail: "Composite of overnight HR + HRV · lower is better",
-                       value: SleepStress.compute(hr: 54, hrv: 50) ?? 0,
-                       unit: "score", category: .recovery, source: .appleWatch,
-                       range: 0...100),
     ]
 
     // MARK: - Activity snapshot (yesterday's activity day)
@@ -392,7 +385,7 @@ enum MockSleepData {
                 dayType: weekend ? .weekend : .weekday,
                 alcoholFlag: nil
             )
-            s.metrics["Sleep Stress"] = Swift.max(0, Swift.min(100, 30 + (hr - 55) * 3 - (hrv - 40)))
+            s.stressMinutes = Swift.max(0, ((hr - 58 + 5 * fitness) * 5 + 4).rounded() * 5)
             s.metrics[NightSummary.flightsKey] = Swift.max(0, (9 + flightsRng.gaussian() * 5).rounded())
             return s
         }

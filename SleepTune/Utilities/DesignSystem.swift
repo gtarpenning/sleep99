@@ -47,13 +47,12 @@ enum DS {
     static let consistencyArc = hex("#39FF6A")
 
     // MARK: Heart rate, from low to high
-    static let calm   = hex("#4478E8")
-    static let racing = hex("#EE5628")
     static let pulse  = hex("#FF7A6B")
 
     // MARK: Chart parts that aren't data
     static let track      = hex("#2A2A3C")
     static let usualRange = hex("#4A4A68")
+    static let scoreBar   = hex("#54498F")
     static let connector  = hex("#3A3A52")
     static let quietLine  = hex("#5A5A80")
     static let quietBar   = hex("#8C8CB0")

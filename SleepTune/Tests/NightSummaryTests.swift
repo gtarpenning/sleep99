@@ -14,11 +14,10 @@ final class NightSummaryTests: XCTestCase {
                               floorsClimbed: floors, peakHR: nil, vo2Max: nil, workouts: [])
     }
 
-    func testMedianTopUpReplacesHRAndStressButNotScore() {
-        var record = night(metrics: ["Overnight Heart Rate": 64, "HRV": 50, "Sleep Stress": 99])
+    func testMedianTopUpReplacesHRButNotScore() {
+        var record = night(metrics: ["Overnight Heart Rate": 64, "HRV": 50])
         record.applyTopUp(medianHR: 55, activity: activity(steps: 9000, floors: 100))
         XCTAssertEqual(record.avgHR, 55)
-        XCTAssertEqual(record.metrics["Sleep Stress"], SleepStress.compute(hr: 55, hrv: 50))
         XCTAssertEqual(record.flights, 100)
         XCTAssertEqual(record.steps, 9000)
         XCTAssertEqual(record.score, 70)
@@ -33,9 +32,10 @@ final class NightSummaryTests: XCTestCase {
 
     func testFillMissingKeepsNewValuesAndRestoresOldOnes() {
         var fresh = night(metrics: ["HRV": 40])
-        fresh.fillMissing(from: night(steps: 5000, metrics: ["HRV": 90, NightSummary.flightsKey: 7], flag: true))
+        fresh.fillMissing(from: night(steps: 5000, metrics: ["HRV": 90, NightSummary.flightsKey: 7, NightSummary.stressKey: 45], flag: true))
         XCTAssertEqual(fresh.hrv, 40)
         XCTAssertEqual(fresh.flights, 7)
+        XCTAssertEqual(fresh.stressMinutes, 45)
         XCTAssertEqual(fresh.steps, 5000)
         XCTAssertEqual(fresh.alcoholFlag, true)
     }

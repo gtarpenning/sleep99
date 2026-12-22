@@ -41,7 +41,7 @@ struct MetricPage: View {
                 .padding(14)
                 .dsCard()
                 MetricFacts(metric: metric, reading: reading, history: history,
-                            target: metric == .stress ? nil : viewModel.targets[metric.rawValue], insight: insight)
+                            target: viewModel.targets[metric.rawValue], insight: insight)
             }
         }
         .sensoryFeedback(.selection, trigger: selected.map { Calendar.current.startOfDay(for: $0) })

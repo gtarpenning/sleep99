@@ -5,7 +5,7 @@ final class ScoreBreakdownTests: XCTestCase {
     private let night: [String: Double] = [
         "Sleep Duration": 6.5, "REM Sleep": 115, "Deep Sleep": 85, "Core Sleep": 191, "Bedtime Consistency": 11,
         "Long Awakenings": 0, "Sleep Efficiency": 93, "Overnight Heart Rate": 54, "Lowest Overnight HR": 43,
-        "HRV": 50, "Time to Lowest HR": 0.49, "Respiratory Rate": 14, "Blood Oxygen": 97, "Sleep Stress": 0,
+        "HRV": 50, "Time to Lowest HR": 0.49, "Respiratory Rate": 14, "Blood Oxygen": 97, "Stress Minutes": 45,
     ]
 
     private func past(_ count: Int = 30, _ change: (Int, inout [String: Double]) -> Void = { _, _ in }) -> [NightSummary] {
@@ -57,11 +57,20 @@ final class ScoreBreakdownTests: XCTestCase {
         XCTAssertEqual(sleep.hiddenCount, sleep.readings.count - 4)
     }
 
-    /// Stress reads 0 every night for some people; breathing takes its place.
     func testAReadingThatIsAlwaysZeroStaysOffTheCard() {
-        XCTAssertEqual(breakdown(.recovery).cardReadings.map(\.metric), [.lowestHR, .hrv, .lowestAt, .breathing])
-        let moving = past { offset, metrics in metrics["Sleep Stress"] = Double(10 + offset) }
-        XCTAssertEqual(breakdown(.recovery, past: moving).cardReadings.map(\.metric), [.lowestHR, .hrv, .lowestAt, .stress])
+        let noStages = night.filter { !["REM Sleep", "Deep Sleep", "Core Sleep"].contains($0.key) }
+        XCTAssertEqual(breakdown(.sleepArchitecture, noStages).cardReadings.map(\.metric), [.asleep, .medianHR, .bedtime, .efficiency])
+    }
+
+    /// Stress has its own card next to this one.
+    func testStressCountsButStaysOffTheRecoveryCard() {
+        var values = night
+        values["Stress Minutes"] = 240
+        let recovery = breakdown(.recovery, values)
+        XCTAssertEqual(recovery.cardReadings.map(\.metric), [.lowestHR, .hrv, .lowestAt, .breathing])
+        XCTAssertGreaterThan(recovery.readings.first { $0.metric == .stress }?.pointsLost ?? 0, 9)
+        XCTAssertEqual(recovery.hiddenBadCount, 0)
+        XCTAssertLessThan(recovery.score, breakdown(.recovery).score)
     }
 
     func testMissingMetricsLeaveNoHoles() {

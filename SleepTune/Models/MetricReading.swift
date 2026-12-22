@@ -17,7 +17,7 @@ struct MetricReading: Identifiable, Equatable, Sendable {
     var tone: Tone { Self.tone(of: value, metric: metric, usual: usual) }
 
     /// Zero night after night, so not worth one of the four places on a card.
-    var isAlwaysZero: Bool { value.rounded() == 0 && usual?.median.rounded() == 0 && metric.step == 1 }
+    var isAlwaysZero: Bool { value.rounded() == 0 && usual?.median.rounded() == 0 && metric.step >= 1 }
 
     /// "Inside your usual range"
     var standing: String {
