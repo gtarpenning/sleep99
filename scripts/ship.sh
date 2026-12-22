@@ -7,7 +7,7 @@
 # Steps: checks -> unit tests -> archive -> upload -> wait for Apple -> give it to every tester group -> tag b<N>.
 #
 #   SHIP_DRY_RUN=1   stop after building and signing; nothing is uploaded or tagged
-#   SHIP_IGNORE_LOAD=1   build even if the Mac is short of memory or already busy
+#   SHIP_IGNORE_LOAD=1   don't wait for the Mac to have memory and CPU to spare
 #
 # If it fails after "Uploaded build N", don't ship again: run scripts/ship.sh --distribute N.
 set -euo pipefail
@@ -65,15 +65,21 @@ commit="$(git rev-parse HEAD)"
 git merge-base --is-ancestor origin/main "$commit" || fail "this branch lacks commits that are on main; merge origin/main in first, or the build would lose them"
 echo "$(git log -1 --format='%h %s')"
 
+disk="$(df -g "$HOME" | awk 'NR==2 {print $4}')"
+[ "$disk" -ge 15 ] || fail "only ${disk} GB of disk left"
+
+# Load jumps for a few minutes whenever a simulator starts or stops (Spotlight), so wait for a quiet Mac.
 if [ -z "${SHIP_IGNORE_LOAD:-}" ]; then
-  free="$(memory_pressure | awk -F': ' '/free percentage/ {print $2+0}')"
-  load="$(sysctl -n vm.loadavg | awk '{print int($3)}')"
-  cores="$(sysctl -n hw.ncpu)"
-  disk="$(df -g "$HOME" | awk 'NR==2 {print $4}')"
-  echo "memory free ${free}%, load ${load} on ${cores} cores, disk ${disk} GB free"
-  [ "$free" -ge 20 ] || fail "only ${free}% memory free; try again when the Mac is quieter"
-  [ "$load" -le $((cores * 3)) ] || fail "load is ${load}; try again when the Mac is quieter"
-  [ "$disk" -ge 15 ] || fail "only ${disk} GB of disk left"
+  max_load=$(( $(sysctl -n hw.ncpu) * 3 ))
+  give_up=$(( SECONDS + 45 * 60 ))
+  while :; do
+    free="$(memory_pressure | awk -F': ' '/free percentage/ {print $2+0}')"
+    load="$(sysctl -n vm.loadavg | awk '{print int($2)}')"
+    echo "memory free ${free}%, load ${load} (at most ${max_load})"
+    if [ "$free" -ge 20 ] && [ "$load" -le "$max_load" ]; then break; fi
+    [ "$SECONDS" -lt "$give_up" ] || fail "the Mac stayed too busy for 45 minutes; nothing was shipped"
+    sleep 30
+  done
 fi
 
 say "Clean checkout"
