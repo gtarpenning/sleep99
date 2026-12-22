@@ -183,10 +183,12 @@ enum SleepDebt {
     ///     matter; age is taken from each date relative to the newest.
     ///   - need: Baseline need, from `baselineNeed(from:)`.
     ///   - baselineDeepRem: Personal average deep+REM minutes, if known.
+    ///   - window: How many nights back to start counting.
     static func compute(
         nights: [SleepDebtNight],
         need: Double = defaultNeed,
-        baselineDeepRem: Double? = nil
+        baselineDeepRem: Double? = nil,
+        window: Int = windowNights
     ) -> SleepDebtSummary {
         let valid = nights.filter { $0.hours >= minValidHours }
         guard let reference = valid.map(\.date).max() else {
@@ -198,7 +200,7 @@ enum SleepDebt {
         var byAge: [Int: SleepDebtNight] = [:]
         for n in valid {
             let age = cal.dateComponents([.day], from: cal.startOfDay(for: n.date), to: refDay).day ?? 0
-            guard age >= 0, age < windowNights, byAge[age] == nil else { continue }
+            guard age >= 0, age < window, byAge[age] == nil else { continue }
             byAge[age] = n
         }
 
@@ -249,10 +251,6 @@ enum SleepDebt {
         return rounded.truncatingRemainder(dividingBy: 1) == 0
             ? "\(Int(rounded))h"
             : "\(rounded.formatted(.number.precision(.fractionLength(1))))h"
-    }
-
-    static func summaryText(for summary: SleepDebtSummary) -> String {
-        hoursText(summary.totalDebt)
     }
 
     private static func percentile(_ values: [Double], _ p: Double) -> Double {

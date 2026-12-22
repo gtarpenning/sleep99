@@ -20,6 +20,13 @@ struct MetricStats: Sendable {
         self.sortedValues = sortedValues
     }
 
+    /// `values` in any order; not empty.
+    init(values: [Double]) {
+        let sorted = values.sorted()
+        self.init(avg: values.reduce(0, +) / Double(Swift.max(values.count, 1)),
+                  min: sorted.first ?? 0, max: sorted.last ?? 0, count: values.count, sortedValues: sorted)
+    }
+
     /// Returns the value at the given percentile (0.0–1.0) using linear interpolation.
     /// Falls back to `avg` when fewer than 2 data points are available.
     func percentile(_ p: Double) -> Double {

@@ -15,13 +15,11 @@ final class DashboardViewModel {
     var lastNightHRVSeries: SleepChartSeries?
     var lastNightRespiratoryRateSeries: SleepChartSeries?
     var activitySnapshot: DailyActivitySnapshot?
-    var tagCorrelations: [TagCorrelation]
-    var scoreHistory: [SleepScoreTrendPoint]
-    var trendRange: SleepScoreTrendRange
-    var monthlyStats: [String: MetricStats] = [:]
-    /// Weekday / weekend split of the same 30-day window, by metric name.
-    var monthlySplitStats: [String: MetricSplitStats] = [:]
-    var activityMonthlyStats: [String: MetricStats] = [:]
+    /// The 30 nights before the selected one, oldest first. Everything on the
+    /// Sleep tab that says "usual" is worked out from these.
+    var pastNights: [NightSummary] = []
+    /// The value of each metric that earns full points for the selected night.
+    private(set) var targets: [String: Double] = [:]
     var sleepDebt: SleepDebtSummary?
     /// Minute of the day the selected night ended, when known.
     var wakeMinute: Double?
@@ -35,15 +33,29 @@ final class DashboardViewModel {
     /// Goes up whenever a night is written to the store, so other tabs can follow.
     private(set) var savedNights = 0
 
-    /// Effective baselines for scoreMetric() — delegates to effectiveBaseline() which is
-    /// the single source of truth for aspirational percentile targets across all metrics.
-    var monthlyAverages: [String: Double] {
-        monthlyStats.reduce(into: [:]) { result, pair in
-            result[pair.key] = effectiveBaseline(name: pair.key, stats: pair.value)
-        }
+    /// The selected night as the Sleep tab shows it.
+    var home: HomeNight {
+        HomeNight(summary: summary, indicators: indicators, targets: targets, past: pastNights,
+                  activity: activitySnapshot, asleep: sleepInterval)
     }
 
-    var selectedDayType: DayType { DayType.classify(wakeDate: selectedDate) }
+    var wakeSummary: WakeSummary? {
+        WakeSummary(minute: wakeMinute, timing: wakeTiming, past: pastNights,
+                    dayType: DayType.classify(wakeDate: selectedDate))
+    }
+
+    /// The day whose activity goes with the selected night.
+    var dayBeforeTitle: String {
+        Calendar.current.isDateInToday(selectedDate) ? "Yesterday" : "The day before"
+    }
+
+    /// Moves to a nearby night, but never into the future.
+    func shiftDay(by days: Int) {
+        guard let date = Calendar.current.date(byAdding: .day, value: days, to: selectedDate),
+              date.startOfDay <= Date() else { return }   // by day: the time of day may be later than now
+        selectedDate = date
+        Task { await load() }
+    }
 
     /// Sleep window for the selected night, derived from stage data.
     var sleepInterval: DateInterval? {
@@ -51,6 +63,18 @@ final class DashboardViewModel {
         guard let start = asleep.map(\.startDate).min(),
               let end   = asleep.map(\.endDate).max() else { return nil }
         return DateInterval(start: start, end: end)
+    }
+
+    /// Time in bed around the night, if something recorded it. Records that begin
+    /// long before sleep aren't about going to bed.
+    var inBedInterval: DateInterval? {
+        guard let asleep = sleepInterval else { return nil }
+        let records = lastNightStages.filter {
+            $0.stage == .inBed && $0.endDate > asleep.start && $0.startDate < asleep.end
+                && asleep.start.timeIntervalSince($0.startDate) < 3 * 3600
+        }
+        guard let start = records.map(\.startDate).min(), let end = records.map(\.endDate).max() else { return nil }
+        return DateInterval(start: min(start, asleep.start), end: max(end, asleep.end))
     }
 
     private let healthKitClient: HealthKitClient
@@ -98,9 +122,6 @@ final class DashboardViewModel {
         self.lastNightHRVSeries = nil
         self.lastNightRespiratoryRateSeries = nil
         self.activitySnapshot = nil
-        self.tagCorrelations = []
-        self.scoreHistory = []
-        self.trendRange = .week
 
         Task { @MainActor in
             await load()
@@ -128,10 +149,8 @@ final class DashboardViewModel {
         if !stored.isEmpty {
             indicators = stored
             // Load all supporting data before touching the score.
-            await loadTrendHistory()
             await refreshLastNightData()
-            await loadMonthlyStats()
-            await loadActivityMonthlyStats()
+            await loadPastNights()
             guard isSelected(date) else { return }
 
             // If live stages show the cached night is out of date, refetch and show
@@ -143,9 +162,8 @@ final class DashboardViewModel {
                 recalculateScore()
             }
         } else {
-            // No cache — fetch from HealthKit (also handles monthly stats + score inside).
+            // No cache — fetch from HealthKit (also handles past nights + score inside).
             await refreshFromHealthKit()
-            await loadActivityMonthlyStats()
         }
     }
 
@@ -196,9 +214,9 @@ final class DashboardViewModel {
             guard isSelected(date) else { return }
             indicators = stored
         }
-        // Monthly stats must be loaded BEFORE scoring so personal baselines are applied.
+        // Past nights must be loaded BEFORE scoring so personal baselines are applied.
         // This is the single place the score is set in this path.
-        await loadMonthlyStats()
+        await loadPastNights()
         guard isSelected(date) else { return }
         applyScore()
         // The night record and widget need this night's stages and signals.
@@ -227,7 +245,7 @@ final class DashboardViewModel {
     }
 
     private func applyScore() {
-        summary = scoreEngine.score(indicators: indicators, weights: .default, monthlyAverages: monthlyAverages)
+        summary = scoreEngine.score(indicators: indicators, weights: .default, monthlyAverages: targets)
     }
 
     /// Stores the score just applied and refreshes everything derived from it.
@@ -254,10 +272,8 @@ final class DashboardViewModel {
             }
             if let widget { WidgetSnapshotStore.save(widget) }
             await evaluateAlcohol()
-            await loadTrendHistory()
             await loadSleepDebt()
             await loadWakeTiming()
-            await refreshTagInsights()
             if isLastNight { await publishToCloudKit(summary, indicators: indicators) }
         }
     }
@@ -284,20 +300,13 @@ final class DashboardViewModel {
         )
     }
 
-    func updateTrendRange(_ range: SleepScoreTrendRange) {
-        trendRange = range
-        Task { @MainActor in
-            await loadTrendHistory()
-        }
-    }
-
     // MARK: - Private
 
-    /// Silently fetches and caches the previous 30 days for monthly stats and week navigation.
+    /// Silently fetches and caches the previous 30 days for usual ranges and week navigation.
     /// Already-cached days are skipped, so subsequent launches are fast.
     private func prefetchWeek() async {
         guard authorizationState == .authorized else { return }
-        let hadBaseline = !monthlyStats.isEmpty
+        let hadBaseline = !pastNights.isEmpty
         let today = Date()
         for offset in 1..<30 {
             guard let day = Calendar.current.date(byAdding: .day, value: -offset, to: today) else { continue }
@@ -323,10 +332,9 @@ final class DashboardViewModel {
             }
         }
         await importLegacyCacheIfNeeded()
-        await loadTrendHistory()
-        await loadActivityMonthlyStats()
+        await ScoreHistory.refresh(nightStore, engine: scoreEngine)
         // First run: last night was scored before there was any history to compare with.
-        if !hadBaseline { await reloadBaselines() }
+        if hadBaseline { await loadPastNights() } else { await reloadBaselines() }
     }
 
     private func storedScore(for day: Date) async -> SleepScoreSummary? {
@@ -486,8 +494,8 @@ final class DashboardViewModel {
         lastNightHRVSeries = nil
         lastNightRespiratoryRateSeries = nil
         activitySnapshot = nil
-        tagCorrelations = []
-        scoreHistory = []
+        pastNights = []
+        targets = [:]
         wakeMinute = nil
         wakeTiming = nil
     }
@@ -531,7 +539,6 @@ final class DashboardViewModel {
                     tagStore.toggle(tag, for: date)
                 }
             }
-            await refreshTagInsights()
         }
     }
 
@@ -611,129 +618,53 @@ final class DashboardViewModel {
         UserDefaults.standard.set(true, forKey: key)
     }
 
-    /// Tracked nights in the `days` before `date` (exclusive), from the night
-    /// store. Older builds also saved nights without any sleep data, as zeros.
-    private func recentNights(days: Int, before date: Date) async -> [NightSummary] {
-        let cal = Calendar.current
-        guard let end = cal.date(byAdding: .day, value: -1, to: date),
-              let start = cal.date(byAdding: .day, value: -days, to: date) else { return [] }
-        return ((try? await nightStore.records(from: start, to: end)) ?? []).filter { ($0.durationHours ?? 0) > 0 }
-    }
-
-    private static func stats(from values: [Double]) -> MetricStats? {
-        guard let mn = values.min(), let mx = values.max(), !values.isEmpty else { return nil }
-        return MetricStats(
-            avg: values.reduce(0, +) / Double(values.count),
-            min: mn, max: mx, count: values.count, sortedValues: values.sorted()
-        )
-    }
-
     /// Baselines come from the 30 nights before the *selected* one. Measuring an
     /// old night against today's baseline would change its score on every visit.
-    private func loadMonthlyStats() async {
+    private func loadPastNights() async {
         let date = selectedDate
-        let nights = await recentNights(days: 30, before: date)
+        let stored = (try? await nightStore.latest(NightBaseline.nights + 1, endingAt: date)) ?? []
         guard isSelected(date) else { return }
-        var all: [String: [Double]] = [:]
-        var weekday: [String: [Double]] = [:]
-        var weekend: [String: [Double]] = [:]
-        for n in nights {
-            for (name, value) in n.metrics {
-                all[name, default: []].append(value)
-                if n.dayType == .weekend { weekend[name, default: []].append(value) }
-                else { weekday[name, default: []].append(value) }
-            }
-        }
-        var split: [String: MetricSplitStats] = [:]
-        for (name, values) in all {
-            guard let a = Self.stats(from: values) else { continue }
-            let wd = (weekday[name] ?? []).count >= MetricSplitStats.minNights ? Self.stats(from: weekday[name] ?? []) : nil
-            let we = (weekend[name] ?? []).count >= MetricSplitStats.minNights ? Self.stats(from: weekend[name] ?? []) : nil
-            split[name] = MetricSplitStats(all: a, weekday: wd, weekend: we)
-        }
+        let nights = NightBaseline.past(of: date, in: stored)
         // Nothing stored yet for last night (first launch): keep what is there.
         if nights.isEmpty, Calendar.current.isDateInToday(date) { return }
-        monthlySplitStats = split
-        // Scoring baseline: all nights, or weekday-only when the user opted in
-        // (falls back per metric when there aren't enough weekday nights).
-        let weekdayOnly = ScoringBaselineSetting.weekdayOnly
-        monthlyStats = split.mapValues { weekdayOnly ? ($0.weekday ?? $0.all) : $0.all }
+        pastNights = nights
+        targets = NightBaseline.targets(NightBaseline.stats(of: nights), weekdayOnly: ScoringBaselineSetting.weekdayOnly)
     }
 
     /// Called when the scoring-baseline setting changes.
     func reloadBaselines() async {
-        await loadMonthlyStats()
+        await loadPastNights()
         recalculateScore()
+        await ScoreHistory.refresh(nightStore, engine: scoreEngine)
+        await loadPastNights()
     }
 
-    private func loadActivityMonthlyStats() async {
-        let date = selectedDate
-        let nights = await recentNights(days: 30, before: date)
-        var totals: [String: [Double]] = [:]
-        func collect(_ v: Double?, key: String) {
-            guard let v, v > 0 else { return }
-            totals[key, default: []].append(v)
-        }
-        for n in nights {
-            collect(n.steps,           key: "steps")
-            collect(n.activeCalories,  key: "kcal")
-            collect(n.exerciseMinutes, key: "ex")
-            collect(n.peakHR,          key: "peakhr")
-            collect(n.vo2Max,          key: "vo2")
-        }
-        // Floors / stand time aren't on the night record; keep reading the day cache.
-        let cal = Calendar.current
-        for offset in 2...31 {   // the selected night's own activity day is offset 1
-            guard let day = cal.date(byAdding: .day, value: -offset, to: date),
-                  let snap = await localStore.loadActivitySnapshot(for: day) else { continue }
-            collect(snap.floorsClimbed, key: "floors")
-            collect(snap.standMinutes,  key: "stand")
-        }
-        guard isSelected(date) else { return }
-        let newStats = totals.compactMapValues(Self.stats(from:))
-        // Only overwrite if we actually found data — preserves mock-seeded stats in DEBUG mode.
-        if !newStats.isEmpty { activityMonthlyStats = newStats }
-    }
-
-    /// Debt for the *selected* night: that night is age 0, plus the 13 before it.
-    /// Need comes from the best-rested fortnight in the last 90 nights.
     private func loadSleepDebt() async {
+        let date = selectedDate
+        let debt = await sleepDebt(nights: SleepDebt.windowNights)
+        guard isSelected(date) else { return }
+        sleepDebt = debt
+    }
+
+    /// Debt after the *selected* night, counted from `count` nights back.
+    /// Need comes from the best-rested fortnight in the last 90 nights.
+    func sleepDebt(nights count: Int) async -> SleepDebtSummary? {
         let cal = Calendar.current
         let selected = cal.startOfDay(for: selectedDate)
-        guard let windowStart = cal.date(byAdding: .day, value: -(SleepDebt.windowNights - 1), to: selected),
-              let historyStart = cal.date(byAdding: .day, value: -90, to: selected) else { return }
-
-        var window = (try? await nightStore.records(from: windowStart, to: selected)) ?? []
+        guard let historyStart = cal.date(byAdding: .day, value: -90, to: selected) else { return nil }
         // The selected night may not be persisted yet on first load; synthesise it.
-        if !window.contains(where: { cal.isDate($0.night, inSameDayAs: selected) }),
-           let hours = indicators.first(where: { $0.name == "Sleep Duration" })?.value, hours > 0 {
-            window.append(NightSummary.make(night: selected, indicators: indicators, summary: summary,
-                                            activity: nil))
-        }
-        let nights = window.map(SleepDebtNight.init)
-        let history = ((try? await nightStore.records(from: historyStart, to: selected)) ?? []).map(SleepDebtNight.init)
-        guard isSelected(selected) else { return }
-        guard !nights.isEmpty else { sleepDebt = nil; return }
-        let need = SleepDebt.baselineNeed(from: history)
+        let unsaved = Self.hasSleep(indicators)
+            ? NightSummary.make(night: selected, indicators: indicators, summary: summary, activity: nil) : nil
+        var nights = (try? await nightStore.records(from: historyStart, to: selected)) ?? []
+        if let unsaved, nights.last?.key != unsaved.key { nights.append(unsaved) }
+        let history = nights.map(SleepDebtNight.init)
+        guard !history.isEmpty else { return nil }
         let deepRem = history.compactMap(\.deepRemMinutes)
-        let baselineDeepRem = deepRem.isEmpty ? nil : deepRem.reduce(0, +) / Double(deepRem.count)
-        sleepDebt = SleepDebt.compute(nights: nights, need: need, baselineDeepRem: baselineDeepRem)
-    }
-
-    private func refreshTagInsights() async {
-        let nights = (try? await nightStore.latest(90)) ?? []
-        let tags = tagStore.map { TagInsightEngine.compute(tagStore: $0, nights: nights) } ?? []
-        // Active vs rest days needs no tags, so it shows up before any night is tagged.
-        tagCorrelations = tags + [TagInsightEngine.activityInsight(nights: nights)].compactMap { $0 }
-    }
-
-    private func loadTrendHistory() async {
-        let end   = Date().startOfDay
-        let start = Calendar.current.date(byAdding: .day, value: -(trendRange.daySpan - 1), to: end) ?? end
-        let nights = (try? await nightStore.records(from: start, to: end)) ?? []
-        let fromStore = nights.filter { $0.score > 0 }.map {
-            SleepScoreTrendPoint(date: $0.night, score: $0.score, sleepScore: $0.sleepScore, recoveryScore: $0.recoveryScore)
-        }
-        scoreHistory = fromStore.isEmpty ? await localStore.loadScores(from: start, to: end) : fromStore
+        return SleepDebt.compute(
+            nights: history,
+            need: SleepDebt.baselineNeed(from: history),
+            baselineDeepRem: deepRem.isEmpty ? nil : deepRem.reduce(0, +) / Double(deepRem.count),
+            window: count
+        )
     }
 }

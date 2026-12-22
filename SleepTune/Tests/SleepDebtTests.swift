@@ -248,3 +248,21 @@ final class SleepDebtTests: XCTestCase {
         XCTAssertEqual(SleepDebt.hoursText(3.0), "3h")
     }
 }
+
+final class SleepDebtTextTests: XCTestCase {
+    private func summary(_ debts: [Double]) -> SleepDebtSummary {
+        let today = Date().startOfDay
+        let ledger = debts.enumerated().map { index, debt in
+            SleepDebtLedgerEntry(date: Calendar.current.date(byAdding: .day, value: index - debts.count + 1, to: today)!,
+                                 need: 8, effectiveHours: 7, hours: 7, debtAfter: debt)
+        }
+        return SleepDebtSummary(totalDebt: debts.last ?? 0, nightsCounted: debts.count, avgHours: 7, need: 8, trend: .steady, ledger: ledger)
+    }
+
+    func testWeekText() {
+        XCTAssertEqual(summary([1, 0, 0, 0, 0, 0, 0, 2.5]).weekText, "Up 1.5h this week")
+        XCTAssertEqual(summary([4, 0, 0, 0, 0, 0, 0, 2]).weekText, "Down 2h this week")
+        XCTAssertEqual(summary([2, 0, 0, 0, 0, 0, 0, 2.1]).weekText, "Same as a week ago")
+        XCTAssertEqual(summary([2, 2.1]).weekText, "Over 2 nights")
+    }
+}

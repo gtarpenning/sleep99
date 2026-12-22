@@ -22,6 +22,7 @@ final class HistoryBackfill {
     nonisolated static let medianTopUpKey = "backfill.medianHRTopUpDone"
     nonisolated static let medianCursorKey = "backfill.medianHRTopUpCursor"
     nonisolated static let workoutTopUpKey = "backfill.workoutTopUpDone"
+    nonisolated static let rescoreKey = "backfill.rescoreDone"
     static let wakeTopUpNights = 120
     static let maxNights   = 365
     /// Long enough to look past a holiday without the watch.
@@ -46,7 +47,7 @@ final class HistoryBackfill {
 
     /// Starts (or resumes) the backfill if it hasn't completed. Safe to call repeatedly.
     func startIfNeeded() {
-        let topUps = [Self.wakeTopUpKey, Self.medianTopUpKey, Self.workoutTopUpKey]
+        let topUps = [Self.wakeTopUpKey, Self.medianTopUpKey, Self.workoutTopUpKey, Self.rescoreKey]
         let isPending = !isComplete || !topUps.allSatisfy(defaults.bool(forKey:))
         guard task == nil, isPending else { return }
         task = Task {
@@ -54,15 +55,24 @@ final class HistoryBackfill {
             await topUpWakeTimes()
             await topUpWorkouts()   // One quick query; before the slow pass.
             await topUpMedians()
+            await rescore()
             // A cancelled run was replaced by `rebuild`; `task` is the new one.
             if !Task.isCancelled { task = nil }
         }
     }
 
+    /// Imported nights are scored one by one, before there is a past to score them
+    /// against. Once all of them are in, this puts that right.
+    private func rescore() async {
+        guard isComplete, defaults.bool(forKey: Self.medianTopUpKey),
+              !defaults.bool(forKey: Self.rescoreKey), !Task.isCancelled else { return }
+        await ScoreHistory.refresh(store, engine: scoreEngine)
+        defaults.set(true, forKey: Self.rescoreKey)
+    }
+
     /// One-time pass over nights saved when "Overnight Heart Rate" was still an
     /// average and flights weren't kept: replaces the former with the median and
-    /// fills in the previous day's activity. Scores already shown stay as they
-    /// are. Newest first; picks up where it stopped if the app is closed or
+    /// fills in the previous day's activity. Newest first; picks up where it stopped if the app is closed or
     /// HealthKit is locked.
     private func topUpMedians() async {
         guard isComplete, !defaults.bool(forKey: Self.medianTopUpKey),
@@ -143,6 +153,7 @@ final class HistoryBackfill {
         task = nil
         defaults.set(false, forKey: Self.completeKey)
         defaults.set(0, forKey: Self.cursorKey)
+        defaults.set(false, forKey: Self.rescoreKey)
         // Everything from here on is written with its median already.
         defaults.set(true, forKey: Self.medianTopUpKey)
         defaults.removeObject(forKey: Self.medianCursorKey)
@@ -201,8 +212,7 @@ final class HistoryBackfill {
     }
 
     /// Builds one night. Returns nil when HealthKit has no sleep for that date.
-    /// Historic nights are scored without a personal baseline, matching the
-    /// existing 30-day prefetch.
+    /// Its score has no personal baseline yet; `rescore` adds that at the end.
     func fetchNight(_ night: Date) async throws -> NightSummary? {
         let indicators = try await healthKitClient.fetchSleepIndicators(for: night)
         guard indicators.contains(where: { $0.name == "Sleep Duration" && $0.value > 0 })

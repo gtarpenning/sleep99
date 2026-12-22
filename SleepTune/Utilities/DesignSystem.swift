@@ -29,7 +29,7 @@ enum DS {
 
     // MARK: Text
     static let textPrimary   = hex("#EEEEFF")
-    static let textSecondary = hex("#8080A0")
+    static let textSecondary = hex("#9A9ABA")
     static let textTertiary  = hex("#484860")
 
     // MARK: Accents
@@ -38,17 +38,31 @@ enum DS {
     static let green     = hex("#39FF6A")
     static let greenDim  = hex("#0D4020")
     static let orange    = hex("#FF9F0A")
+    /// Purple light enough for thin lines and small text.
+    static let lavender  = hex("#A892FF")
 
     // MARK: Arc / Category Colors
-    static let sleepArc       = hex("#4F8EF7")
-    static let recoveryArc    = hex("#A855F7")
+    static let sleepArc       = hex("#5B9BFF")
+    static let recoveryArc    = hex("#C084FC")
     static let consistencyArc = hex("#39FF6A")
+
+    // MARK: Heart rate, from low to high
+    static let calm   = hex("#4478E8")
+    static let racing = hex("#EE5628")
+    static let pulse  = hex("#FF7A6B")
+
+    // MARK: Chart parts that aren't data
+    static let track      = hex("#2A2A3C")
+    static let usualRange = hex("#4A4A68")
+    static let connector  = hex("#3A3A52")
+    static let quietLine  = hex("#5A5A80")
+    static let quietBar   = hex("#8C8CB0")
 
     // MARK: Score Colors
     static func scoreColor(for score: Double) -> Color {
         switch score {
         case 85...:   return green
-        case 70..<85: return purple
+        case 70..<85: return hex("#9478FF")
         case 55..<70: return hex("#FF9F0A")
         default:      return hex("#FF453A")
         }
@@ -67,11 +81,11 @@ enum DS {
     static func stageColor(for stage: SleepStage) -> Color {
         switch stage {
         case .inBed:      return hex("#252535")
-        case .awake:      return hex("#FF6B35").opacity(0.75)
-        case .asleep:     return hex("#3A6EBF").opacity(0.55)
-        case .asleepCore: return hex("#4F8EF7").opacity(0.65)
-        case .asleepDeep: return hex("#7B5CF6").opacity(0.80)
-        case .asleepREM:  return hex("#A855F7").opacity(0.75)
+        case .awake:      return hex("#D9D9EA")
+        case .asleep:     return hex("#4478E8")
+        case .asleepCore: return hex("#4478E8")
+        case .asleepDeep: return hex("#7A52F0")
+        case .asleepREM:  return hex("#53CDE8")
         }
     }
 }

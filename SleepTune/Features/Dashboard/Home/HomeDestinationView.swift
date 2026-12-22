@@ -1,0 +1,29 @@
+import SwiftUI
+
+/// The page behind a `HomeRoute`.
+struct HomeDestinationView: View {
+    let route: HomeRoute
+    let viewModel: DashboardViewModel
+    let insights: InsightsViewModel
+
+    var body: some View {
+        switch route {
+        case .trends:
+            TrendsView(viewModel: TrendsViewModel(store: viewModel.nightStore))
+        case .night:
+            NightPage(viewModel: viewModel)
+        case .score(let category):
+            ScorePage(breakdown: viewModel.home.breakdown(category))
+        case .yesterday:
+            YesterdayPage(readings: viewModel.home.yesterday, activity: viewModel.activitySnapshot)
+        case .metric(let metric, let category):
+            MetricPage(metric: metric, category: category, viewModel: viewModel, insights: insights)
+        case .insight(let behaviour):
+            InsightDetailView(report: insights.report, behaviour: behaviour)
+        case .debt:
+            SleepDebtPage(viewModel: viewModel)
+        case .debtNights:
+            DebtNightsPage(viewModel: viewModel)
+        }
+    }
+}
