@@ -20,6 +20,7 @@ struct SleepExperiment: Codable, Sendable, Identifiable, Equatable {
 }
 
 struct ExperimentResult: Sendable, Equatable {
+    /// `madeADifference` says nothing about direction; read `delta` for that.
     enum Verdict: String, Sendable { case madeADifference, noClearDifference, notEnoughNights }
 
     let verdict: Verdict
@@ -40,7 +41,8 @@ struct ExperimentResult: Sendable, Equatable {
 /// hard evenings pick their own side, which is the bias the plan is there to stop.
 enum ExperimentEvaluator {
     static let minimumPerSide = 4
-    static let minimumPastRuns = 20
+    /// Past stretches overlap, so ask for about six separate fortnights' worth.
+    static let minimumPastRuns = 70
     static let luckLimit = 0.10
 
     /// - Parameters:

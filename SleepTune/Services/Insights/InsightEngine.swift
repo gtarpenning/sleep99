@@ -59,7 +59,7 @@ enum InsightEngine {
     private static func promoteClear<B>(_ insights: [Insight<B>], rate: Double) -> [Insight<B>] {
         // By chance, not strength: the same strength means less with fewer nights.
         var sorted = insights
-            .map { ($0, chance(ofStrength: $0.effect.strength, nights: $0.effect.nightsWith)) }
+            .map { ($0, chance(ofStrength: $0.effect.strength, nights: min($0.effect.nightsWith, $0.effect.nightsWithout))) }
             .sorted { $0.1 < $1.1 }
         let count = Double(sorted.count)
         let last = sorted.indices.last { sorted[$0].1 <= rate * Double($0 + 1) / count }
