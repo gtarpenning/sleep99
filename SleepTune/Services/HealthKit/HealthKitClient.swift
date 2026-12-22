@@ -171,6 +171,26 @@ class HealthKitClient {
         return buildSleepIndicators(from: samples).first { $0.name == WakeTiming.metricName }?.value
     }
 
+    /// Median heart rate over the primary sleep session, as stored under
+    /// "Overnight Heart Rate". Used to top up nights saved when that metric was
+    /// still an average. Nil when the night has no sleep or no heart rate.
+    func fetchSleepingHeartRate(for date: Date) async throws -> Double? {
+        let sleepWindow = sleepInterval(for: date)
+        let samples: [HKCategorySample] = try await fetchSamples(
+            type: HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
+            predicate: HKQuery.predicateForSamples(
+                withStart: sleepWindow.start, end: sleepWindow.end, options: [.strictStartDate, .strictEndDate]
+            ),
+            limit: HKObjectQueryNoLimit,
+            sort: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]
+        )
+        guard let window = asleepWindow(of: filteredToPrimarySession(samples)) else { return nil }
+        let heartRate = try await fetchHeartRateSamples(predicate: HKQuery.predicateForSamples(
+            withStart: window.start, end: window.end, options: [.strictStartDate, .strictEndDate]
+        ))
+        return TrendMath.median(heartRate.map(\.bpm))
+    }
+
     func fetchSleepIndicators(for date: Date) async throws -> [SleepIndicator] {
         let sleepWindow = sleepInterval(for: date)
         let sleepPredicate = HKQuery.predicateForSamples(
@@ -192,29 +212,18 @@ class HealthKitClient {
             sort: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]
         )
 
+        // Nothing slept (or nothing synced yet): report no night rather than one
+        // of zeros scored on daytime heart rate.
+        guard sleepDurationHours(from: sleepSamples) > 0 else { return [] }
+
         var indicators: [SleepIndicator] = []
         indicators.append(contentsOf: buildSleepIndicators(from: sleepSamples))
 
         // Narrow to primary session first — same filter used by buildSleepIndicators —
-        // so sleepStart/sleepEnd reflect the real sleep window, not the full 20h query span.
-        let primarySamples = filteredToPrimarySession(sleepSamples)
-        let asleepValues: Set<Int32> = [
-            Int32(HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue),
-            Int32(HKCategoryValueSleepAnalysis.asleepREM.rawValue),
-            Int32(HKCategoryValueSleepAnalysis.asleepCore.rawValue),
-            Int32(HKCategoryValueSleepAnalysis.asleepDeep.rawValue),
-        ]
-        let asleepOnly = primarySamples.filter { asleepValues.contains(Int32($0.value)) }
-        let sleepStart    = asleepOnly.map(\.startDate).min() ?? primarySamples.map(\.startDate).min()
-        let sleepEnd      = asleepOnly.map(\.endDate).max()   ?? primarySamples.map(\.endDate).max()
-        let sleepDuration = (sleepStart != nil && sleepEnd != nil)
-            ? sleepEnd!.timeIntervalSince(sleepStart!) : 0
-
+        // so the window is the real night, not the full 32h query span.
         indicators.append(contentsOf: await buildRecoveryIndicators(
             predicate: sleepPredicate,
-            sleepStart: sleepStart,
-            sleepEnd: sleepEnd,
-            sleepDuration: sleepDuration
+            sleepWindow: asleepWindow(of: filteredToPrimarySession(sleepSamples))
         ))
         indicators.append(contentsOf: await buildActivityIndicators(predicate: dayPredicate))
         indicators.append(contentsOf: await buildWorkoutIndicators(predicate: dayPredicate))
@@ -283,7 +292,7 @@ class HealthKitClient {
             end: interval.end,
             options: [.strictEndDate]
         )
-        async let vo2Max = fetchMax(for: .vo2Max, predicate: vo2MaxPredicate, unit: HKUnit(from: "ml/kg·min"))
+        async let vo2Max = fetchLatest(for: .vo2Max, predicate: vo2MaxPredicate, unit: HKUnit(from: "ml/kg·min"))
 
         let rawWorkouts: [HKWorkout] = (try? await fetchSamples(
             type: HKObjectType.workoutType(),
@@ -385,6 +394,37 @@ private extension HealthKitClient {
 
         // Keep all samples (including inBed/awake) that fall within the primary window.
         return samples.filter { $0.startDate < primary.end && $0.endDate > primary.start }
+    }
+
+    /// First to last asleep sample; the whole span when nothing is marked asleep.
+    func asleepWindow(of samples: [HKCategorySample]) -> DateInterval? {
+        let asleepValues = HKCategoryValueSleepAnalysis.allAsleepValues.map(\.rawValue)
+        let asleep = samples.filter { asleepValues.contains($0.value) }
+        let spanning = asleep.isEmpty ? samples : asleep
+        guard let start = spanning.map(\.startDate).min(), let end = spanning.map(\.endDate).max() else { return nil }
+        return DateInterval(start: start, end: end)
+    }
+
+    func fetchHeartRateSamples(predicate: NSPredicate) async throws -> [(date: Date, bpm: Double)] {
+        let samples: [HKQuantitySample] = try await fetchSamples(
+            type: HKObjectType.quantityType(forIdentifier: .heartRate),
+            predicate: predicate,
+            limit: HKObjectQueryNoLimit,
+            sort: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]
+        )
+        let unit = HKUnit.count().unitDivided(by: .minute())
+        return samples.map { ($0.startDate, $0.quantity.doubleValue(for: unit)) }
+    }
+
+    /// Value of the newest sample matching `predicate`.
+    func fetchLatest(for identifier: HKQuantityTypeIdentifier, predicate: NSPredicate, unit: HKUnit) async -> Double? {
+        let samples: [HKQuantitySample]? = try? await fetchSamples(
+            type: HKObjectType.quantityType(forIdentifier: identifier),
+            predicate: predicate,
+            limit: 1,
+            sort: [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)]
+        )
+        return samples?.first?.quantity.doubleValue(for: unit)
     }
 
     func fetchSamples<T: HKSample>(
@@ -710,40 +750,28 @@ private extension HealthKitClient {
 
     func buildRecoveryIndicators(
         predicate: NSPredicate,
-        sleepStart: Date?,
-        sleepEnd: Date?,
-        sleepDuration: TimeInterval
+        sleepWindow: DateInterval?
     ) async -> [SleepIndicator] {
         let hrUnit = HKUnit.count().unitDivided(by: .minute())
 
-        // Use a tight predicate (sleepStart→sleepEnd) for HR so daytime readings are excluded.
-        let hrPredicate: NSPredicate
-        if let start = sleepStart, let end = sleepEnd {
-            hrPredicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [.strictStartDate, .strictEndDate])
-        } else {
-            hrPredicate = predicate
-        }
+        // Use a tight predicate (asleep → awake) for HR so daytime readings are excluded.
+        let hrPredicate = sleepWindow.map {
+            HKQuery.predicateForSamples(withStart: $0.start, end: $0.end, options: [.strictStartDate, .strictEndDate])
+        } ?? predicate
 
         async let lowestHRStats = fetchMin(for: .heartRate, predicate: hrPredicate, unit: hrUnit)
-        async let avgHRStats    = fetchAverage(for: .heartRate, predicate: hrPredicate, unit: hrUnit)
-        async let hrv       = fetchAverage(for: .heartRateVariabilitySDNN, predicate: hrPredicate, unit: .secondUnit(with: .milli))
+        async let hrv      = fetchAverage(for: .heartRateVariabilitySDNN, predicate: hrPredicate, unit: .secondUnit(with: .milli))
         async let peakHRV   = fetchMax(for: .heartRateVariabilitySDNN, predicate: hrPredicate, unit: .secondUnit(with: .milli))
         async let respiratory = fetchAverage(for: .respiratoryRate, predicate: hrPredicate, unit: hrUnit)
         async let oxygen    = fetchAverage(for: .oxygenSaturation, predicate: predicate, unit: .percent())
         async let wristTemp = fetchAverage(for: .appleSleepingWristTemperature, predicate: predicate, unit: .degreeCelsius())
 
-        // Time to lowest HR — needs raw samples
-        let timeToLowestFraction: Double? = await {
-            guard let start = sleepStart, sleepDuration > 0 else { return nil }
-            guard let type = HKObjectType.quantityType(forIdentifier: .heartRate) else { return nil }
-            let samples: [HKQuantitySample] = (try? await fetchSamples(
-                type: type,
-                predicate: hrPredicate,
-                limit: HKObjectQueryNoLimit,
-                sort: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]
-            )) ?? []
-            guard let minSample = samples.min(by: { $0.quantity.doubleValue(for: hrUnit) < $1.quantity.doubleValue(for: hrUnit) }) else { return nil }
-            return min(max(minSample.startDate.timeIntervalSince(start) / sleepDuration, 0), 1)
+        // Median and time to lowest need the raw samples.
+        let heartRate = (try? await fetchHeartRateSamples(predicate: hrPredicate)) ?? []
+        let timeToLowestFraction: Double? = {
+            guard let sleepWindow, sleepWindow.duration > 0,
+                  let lowest = heartRate.min(by: { $0.bpm < $1.bpm }) else { return nil }
+            return min(max(lowest.date.timeIntervalSince(sleepWindow.start) / sleepWindow.duration, 0), 1)
         }()
 
         var indicators: [SleepIndicator] = []
@@ -760,10 +788,11 @@ private extension HealthKitClient {
             ))
         }
 
-        if let value = await avgHRStats {
+        // Median, not mean: a few movement spikes shouldn't move the night's value.
+        if let value = TrendMath.median(heartRate.map(\.bpm)) {
             indicators.append(SleepIndicator(
                 name: "Overnight Heart Rate",
-                detail: "Average HR during sleep",
+                detail: "Median HR during sleep",
                 value: value,
                 unit: "bpm",
                 category: .recovery,
@@ -1053,8 +1082,6 @@ private extension HealthKitClient {
         return quantity.doubleValue(for: unit)
     }
 }
-extension NSPredicate: @unchecked Sendable {}
-
 extension HKWorkoutActivityType {
     var displayName: String {
         switch self {

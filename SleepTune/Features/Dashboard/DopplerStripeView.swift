@@ -94,9 +94,6 @@ func buildDopplerBins(
 
     let hrSorted  = windowHR.sorted()
     let hrBaseline: Double  = hrSorted.isEmpty ? 60 : hrSorted[hrSorted.count / 2]
-    // Use 10th percentile as "low baseline" — deviation above this is notable
-    let hrLow: Double = hrSorted.isEmpty ? hrBaseline : hrSorted[max(0, hrSorted.count / 10)]
-    let hrRange = max(hrBaseline - hrLow + 5, 5.0)
 
     let hrvSorted = windowHRV.sorted()
     let hrvBaseline: Double = hrvSorted.isEmpty ? 30 : hrvSorted[hrvSorted.count / 2]

@@ -162,7 +162,7 @@ struct MetricBreakdownView: View {
 func formatted(value: Double, unit: String, metricName: String? = nil) -> String {
     switch unit {
     case "hr":
-        return "\(Int(value))h \(Int((value - Double(Int(value))) * 60))m"
+        return DurationText.hoursMinutes(value)
     case "%":
         let precision = metricName == "Blood Oxygen" ? 1 : 0
         return "\(value.formatted(.number.precision(.fractionLength(precision))))%"
@@ -175,6 +175,10 @@ func formatted(value: Double, unit: String, metricName: String? = nil) -> String
         return "\(value.formatted(.number.precision(.fractionLength(1)))) br/min"
     case "fraction":
         return value.formatted(.number.precision(.fractionLength(2)))
+    case "score", "steps":
+        return value.formatted(.number.precision(.fractionLength(0)))
+    case "kcal", "flights":
+        return "\(value.formatted(.number.precision(.fractionLength(0)))) \(unit)"
     case "bedtime":
         // value = hours from noon (10 PM = 10.0, midnight = 12.0, 1 AM = 13.0)
         let minutesFromMidnight = (Int((value * 60).rounded()) + 12 * 60) % (24 * 60)
@@ -319,9 +323,7 @@ struct MetricContributionRow: View {
         case "fraction":
             return value.formatted(.number.precision(.fractionLength(2)))
         case "hr":
-            let hours = Int(value)
-            let minutes = Int((value - Double(hours)) * 60)
-            return "\(hours)h \(minutes)m"
+            return DurationText.hoursMinutes(value)
         default:
             return formatted(value: value, unit: unit, metricName: metricName)
         }
@@ -331,9 +333,8 @@ struct MetricContributionRow: View {
         let prefix = delta > 0 ? "+" : "-"
 
         switch unit {
-        case "hr":
-            let minutes = Int(abs(delta) * 60)
-            return "\(prefix)\(minutes)m"
+        case "hr", "bedtime":
+            return "\(prefix)\(DurationText.minutes(abs(delta)))m"
         case "br/min":
             return "\(prefix)\(abs(delta).formatted(.number.precision(.fractionLength(1))))br/min"
         case "%":
@@ -354,7 +355,7 @@ struct MetricContributionRow: View {
                 HStack(alignment: .center, spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
-                            Text(metric.name)
+                            Text(MetricRegistry.displayName(for: metric.name))
                                 .font(.subheadline)
                                 .foregroundStyle(DS.textPrimary)
                             if let split = metric.split, split.differsMeaningfully() {

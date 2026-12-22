@@ -206,7 +206,7 @@ struct SleepDashboardView: View {
         }
     }
 
-    /// Last night's mean HR minus the user's 30-day personal baseline, in bpm.
+    /// Last night's median HR minus the user's 30-day personal baseline, in bpm.
     /// Returns 0 if either value is unavailable.
     private var hrDeviationFromBaseline: Double {
         let baseline = viewModel.monthlyAverages["Overnight Heart Rate"]
@@ -218,7 +218,7 @@ struct SleepDashboardView: View {
     private func shiftDate(by days: Int) {
         let cal = Calendar.current
         if let newDate = cal.date(byAdding: .day, value: days, to: viewModel.selectedDate),
-           newDate <= Date() {
+           newDate.startOfDay <= Date() {   // by day: the selected time of day may be later than now
             viewModel.selectedDate = newDate
             Task { await viewModel.load() }
         }

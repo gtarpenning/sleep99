@@ -4,8 +4,8 @@ import Observation
 /// Walks HealthKit backwards night by night and fills `NightRecordStore`.
 ///
 /// Runs once after install (or after the store is rebuilt), resumes from a
-/// persisted cursor if the app is killed, and stops after `maxNights` or
-/// three consecutive nights with no sleep data. Work is batched with yields
+/// persisted cursor if the app is killed or HealthKit locks, and stops after
+/// `maxNights` or `emptyRunLimit` nights in a row with no sleep data. Work is batched with yields
 /// so the dashboard stays responsive.
 @MainActor
 @Observable
@@ -19,9 +19,12 @@ final class HistoryBackfill {
     nonisolated static let completeKey = "backfill.complete"
     nonisolated static let cursorKey   = "backfill.cursorOffset"
     nonisolated static let wakeTopUpKey = "backfill.wakeTimeTopUpDone"
+    nonisolated static let medianTopUpKey = "backfill.medianHRTopUpDone"
+    nonisolated static let medianCursorKey = "backfill.medianHRTopUpCursor"
     static let wakeTopUpNights = 120
     static let maxNights   = 365
-    static let emptyRunLimit = 3
+    /// Long enough to look past a holiday without the watch.
+    static let emptyRunLimit = 30
     static let batchSize   = 14
 
     private(set) var state: State = .idle
@@ -42,12 +45,39 @@ final class HistoryBackfill {
 
     /// Starts (or resumes) the backfill if it hasn't completed. Safe to call repeatedly.
     func startIfNeeded() {
-        guard task == nil, !isComplete || !defaults.bool(forKey: Self.wakeTopUpKey) else { return }
+        let isPending = !isComplete || ![Self.wakeTopUpKey, Self.medianTopUpKey].allSatisfy(defaults.bool(forKey:))
+        guard task == nil, isPending else { return }
         task = Task {
             if !isComplete { await run() }
             await topUpWakeTimes()
-            task = nil
+            await topUpMedians()
+            // A cancelled run was replaced by `rebuild`; `task` is the new one.
+            if !Task.isCancelled { task = nil }
         }
+    }
+
+    /// One-time pass over nights saved when "Overnight Heart Rate" was still an
+    /// average and flights weren't kept: replaces the former with the median and
+    /// fills in the previous day's activity. Scores already shown stay as they
+    /// are. Newest first; picks up where it stopped if the app is closed or
+    /// HealthKit is locked.
+    private func topUpMedians() async {
+        guard isComplete, !defaults.bool(forKey: Self.medianTopUpKey),
+              await healthKitClient.authorizationState() == .authorized else { return }
+        let nights = (try? await store.records(from: .distantPast, to: Date())) ?? []
+        let cursor = defaults.string(forKey: Self.medianCursorKey)
+        for night in nights.reversed() where cursor.map({ night.key < $0 }) ?? true {
+            guard !Task.isCancelled else { return }
+            let previousDay = Calendar.current.date(byAdding: .day, value: -1, to: night.night) ?? night.night
+            let median: Double?
+            do { median = try await healthKitClient.fetchSleepingHeartRate(for: night.night) } catch { return }
+            let activity = await healthKitClient.fetchActivitySnapshot(for: previousDay)
+            try? await store.update(key: night.key) { $0.applyTopUp(medianHR: median, activity: activity) }
+            defaults.set(night.key, forKey: Self.medianCursorKey)
+            await Task.yield()
+        }
+        defaults.set(true, forKey: Self.medianTopUpKey)
+        defaults.removeObject(forKey: Self.medianCursorKey)
     }
 
     /// One-time pass for installs that predate wake-time tracking: fills the
@@ -60,7 +90,9 @@ final class HistoryBackfill {
         let nights = (try? await store.records(from: start, to: Date())) ?? []
         for night in nights where WakeTiming.wakeMinute(night) == nil {
             guard !Task.isCancelled else { return }
-            guard let wake = try? await healthKitClient.fetchWakeTime(for: night.night) else { continue }
+            let found: Double?
+            do { found = try await healthKitClient.fetchWakeTime(for: night.night) } catch { return }
+            guard let wake = found else { continue }
             try? await store.update(key: night.key) { $0.metrics[WakeTiming.metricName] = wake }
             await Task.yield()
         }
@@ -70,10 +102,17 @@ final class HistoryBackfill {
     /// Wipes the store and starts over. Triggered from Settings.
     func rebuild() async {
         task?.cancel()
-        task = nil
+        await task?.value   // or its last write could land after the wipe
+        // The user's own drink answers aren't in HealthKit; carry them across.
+        let answered = ((try? await store.records(from: .distantPast, to: Date())) ?? []).filter { $0.alcoholFlag != nil }
         try? await store.deleteAll()
+        try? await store.upsert(answered.map(\.answerOnly))
+        task = nil
         defaults.set(false, forKey: Self.completeKey)
         defaults.set(0, forKey: Self.cursorKey)
+        // Everything from here on is written with its median already.
+        defaults.set(true, forKey: Self.medianTopUpKey)
+        defaults.removeObject(forKey: Self.medianCursorKey)
         state = .idle
         startIfNeeded()
     }
@@ -87,6 +126,8 @@ final class HistoryBackfill {
         var emptyRun = 0
         var written = (try? await store.count()) ?? 0
         state = .running(done: offset, estimatedTotal: Self.maxNights)
+        // Starting from nothing, every night is written with its median already.
+        if offset == 0, written == 0 { defaults.set(true, forKey: Self.medianTopUpKey) }
 
         while offset < Self.maxNights, emptyRun < Self.emptyRunLimit, !Task.isCancelled {
             let batchEnd = min(offset + Self.batchSize, Self.maxNights)
@@ -97,7 +138,16 @@ final class HistoryBackfill {
                     emptyRun = 0
                     continue
                 }
-                if let summary = await fetchNight(night) {
+                let fetched: NightSummary?
+                do {
+                    fetched = try await fetchNight(night)
+                } catch {
+                    // HealthKit can't be read while the phone is locked. That is
+                    // not an empty night: stop here and resume from the cursor.
+                    state = .idle
+                    return
+                }
+                if let summary = fetched {
                     try? await store.upsert(summary)
                     written += 1
                     emptyRun = 0
@@ -120,10 +170,9 @@ final class HistoryBackfill {
     /// Builds one night. Returns nil when HealthKit has no sleep for that date.
     /// Historic nights are scored without a personal baseline, matching the
     /// existing 30-day prefetch.
-    func fetchNight(_ night: Date) async -> NightSummary? {
-        guard let indicators = try? await healthKitClient.fetchSleepIndicators(for: night),
-              !indicators.isEmpty,
-              indicators.contains(where: { $0.name == "Sleep Duration" && $0.value > 0 })
+    func fetchNight(_ night: Date) async throws -> NightSummary? {
+        let indicators = try await healthKitClient.fetchSleepIndicators(for: night)
+        guard indicators.contains(where: { $0.name == "Sleep Duration" && $0.value > 0 })
         else { return nil }
 
         let prevDay = Calendar.current.date(byAdding: .day, value: -1, to: night) ?? night

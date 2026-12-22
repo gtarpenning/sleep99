@@ -5,7 +5,7 @@ import SwiftUI
 enum TrendMetric: String, CaseIterable, Identifiable, Codable, Sendable {
     case score, sleepingHR, hrv, respiratoryRate, duration, deep, rem, efficiency
     case sleepStress, wakeLead
-    case steps, exercise, peakHR, vo2Max
+    case steps, exercise, flights, peakHR, vo2Max
 
     var id: String { rawValue }
 
@@ -23,6 +23,7 @@ enum TrendMetric: String, CaseIterable, Identifiable, Codable, Sendable {
         case .wakeLead:        return "Before alarm"
         case .steps:           return "Steps"
         case .exercise:        return "Exercise"
+        case .flights:         return "Flights"
         case .peakHR:          return "Peak HR"
         case .vo2Max:          return "VO₂ max"
         }
@@ -30,7 +31,7 @@ enum TrendMetric: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var unit: String {
         switch self {
-        case .score, .steps, .sleepStress: return ""
+        case .score, .steps, .flights, .sleepStress: return ""
         case .sleepingHR, .peakHR: return "bpm"
         case .hrv:             return "ms"
         case .respiratoryRate: return "br/min"
@@ -44,10 +45,14 @@ enum TrendMetric: String, CaseIterable, Identifiable, Codable, Sendable {
     /// Activity metrics describe the *previous day*; sleep metrics the night.
     var isActivity: Bool {
         switch self {
-        case .steps, .exercise, .peakHR, .vo2Max: return true
+        case .steps, .exercise, .flights, .peakHR, .vo2Max: return true
         default: return false
         }
     }
+
+    /// Something done during a single day, as opposed to a slow-moving level
+    /// such as VO₂ max. Its effect on sleep is read off that same night.
+    var isDailyActivity: Bool { isActivity && self != .vo2Max }
 
     var lowerIsBetter: Bool {
         switch self {
@@ -70,6 +75,7 @@ enum TrendMetric: String, CaseIterable, Identifiable, Codable, Sendable {
         case .wakeLead:        return Color(red: 1.0, green: 0.55, blue: 0.8)
         case .steps:           return Color(red: 1.0, green: 0.62, blue: 0.04)
         case .exercise:        return Color(red: 1.0, green: 0.42, blue: 0.42)
+        case .flights:         return Color(red: 0.72, green: 0.85, blue: 0.3)
         case .peakHR:          return Color(red: 1.0, green: 0.27, blue: 0.23)
         case .vo2Max:          return Color(red: 0.15, green: 0.85, blue: 0.88)
         }
@@ -90,6 +96,7 @@ enum TrendMetric: String, CaseIterable, Identifiable, Codable, Sendable {
         case .wakeLead:        return n.metrics[WakeTiming.leadMetricName]
         case .steps:           return n.steps
         case .exercise:        return n.exerciseMinutes
+        case .flights:         return n.flights
         case .peakHR:          return n.peakHR
         case .vo2Max:          return n.vo2Max
         }
@@ -99,10 +106,10 @@ enum TrendMetric: String, CaseIterable, Identifiable, Codable, Sendable {
         switch self {
         case .score, .deep, .rem, .exercise, .sleepingHR, .peakHR, .hrv, .sleepStress, .wakeLead:
             return "\(Int(v.rounded()))\(unit.isEmpty ? "" : " " + unit)"
-        case .steps:
+        case .steps, .flights:
             return v.formatted(.number.precision(.fractionLength(0)))
         case .duration:
-            return "\(Int(v))h \(Int((v - Double(Int(v))) * 60))m"
+            return DurationText.hoursMinutes(v)
         case .efficiency:
             return "\(Int(v.rounded()))%"
         case .respiratoryRate, .vo2Max:
@@ -124,7 +131,7 @@ enum TrendMetric: String, CaseIterable, Identifiable, Codable, Sendable {
     }
 
     static let sleepMetrics: [TrendMetric] = [.score, .sleepingHR, .hrv, .sleepStress, .respiratoryRate, .duration, .deep, .rem, .efficiency, .wakeLead]
-    static let activityMetrics: [TrendMetric] = [.steps, .exercise, .peakHR, .vo2Max]
+    static let activityMetrics: [TrendMetric] = [.steps, .exercise, .flights, .peakHR, .vo2Max]
 }
 
 enum TrendRange: String, CaseIterable, Identifiable, Codable, Sendable {

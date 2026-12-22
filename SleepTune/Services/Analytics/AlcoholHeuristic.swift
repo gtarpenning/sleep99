@@ -118,8 +118,16 @@ enum AlcoholHeuristic {
             avgHR: mean(pool.compactMap(\.avgHR)) ?? 0,
             hrv: mean(pool.compactMap(\.hrv)),
             deepMinutes: mean(pool.compactMap(\.deepMinutes)),
-            minutesToLowestHR: mean(pool.compactMap { $0.metrics["Time to Lowest HR"] }.map { $0 * 60 })
+            minutesToLowestHR: mean(pool.compactMap {
+                minutesToLowestHR(fraction: $0.metrics["Time to Lowest HR"], hours: $0.durationHours)
+            })
         )
+    }
+
+    /// "Time to Lowest HR" is stored as a share of the night, 0…1.
+    private static func minutesToLowestHR(fraction: Double?, hours: Double?) -> Double? {
+        guard let fraction, let hours, hours > 0 else { return nil }
+        return fraction * hours * 60
     }
 
     static func night(from n: NightSummary) -> Night? {
@@ -128,7 +136,7 @@ enum AlcoholHeuristic {
             avgHR: hr,
             hrv: n.hrv,
             deepMinutes: n.deepMinutes,
-            minutesToLowestHR: n.metrics["Time to Lowest HR"].map { $0 * 60 }
+            minutesToLowestHR: minutesToLowestHR(fraction: n.metrics["Time to Lowest HR"], hours: n.durationHours)
         )
     }
 
@@ -136,6 +144,6 @@ enum AlcoholHeuristic {
         func v(_ name: String) -> Double? { indicators.first(where: { $0.name == name })?.value }
         guard let hr = v("Overnight Heart Rate"), hr > 0 else { return nil }
         return Night(avgHR: hr, hrv: v("HRV"), deepMinutes: v("Deep Sleep"),
-                     minutesToLowestHR: v("Time to Lowest HR").map { $0 * 60 })
+                     minutesToLowestHR: minutesToLowestHR(fraction: v("Time to Lowest HR"), hours: v("Sleep Duration")))
     }
 }

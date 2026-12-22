@@ -1,175 +1,169 @@
 import Foundation
 
-@MainActor
-final class TagInsightEngine {
+/// Compares tagged nights with the rest, at the timing each effect plays out:
+/// sleep and recovery *that night*, activity and fitness *the next day*.
+///
+/// A tag belongs to a night, like everything else on that night's dashboard:
+/// "Drinks" means drinks on the evening leading into it.
+enum TagInsightEngine {
     /// A tag needs this many tagged nights (and as many untagged) before we
     /// show an insight; below that the averages are mostly noise.
     static let minTaggedNights = 10
+    /// Smallest score difference worth calling an effect.
+    static let minScoreDelta = 4.0
+    /// Untagged nights needed per day type to act as a next-day reference.
+    static let minReferenceDays = 3
 
-    func compute(tagStore: SleepTagStore, nightStore: NightRecordStore) async -> [TagCorrelation] {
-        // Up to 90 nights of history from the night store.
-        let nights = (try? await nightStore.latest(90)) ?? []
-        var rows: [(indicators: [SleepIndicator], score: Double, tags: [SleepTag])] = []
-        for n in nights where n.score > 0 {
-            let indicators = n.metrics.map { SleepIndicator(name: $0.key, detail: "", value: $0.value, unit: Self.unit(for: $0.key), category: .recovery, source: .appleHealth) }
-            rows.append((indicators, n.score, tagStore.activeTags(for: n.night)))
-        }
-
-        guard rows.count >= 4 else { return [] }
-
-        // Collect all tag IDs that appear in any night
-        var tagIDsSeen: [UUID] = []
-        for row in rows {
-            for tag in row.tags where !tagIDsSeen.contains(tag.id) {
-                tagIDsSeen.append(tag.id)
-            }
-        }
-
-        var results: [TagCorrelation] = []
-
-        for tagID in tagIDsSeen {
-            guard let tag = tagStore.availableTags.first(where: { $0.id == tagID }) else { continue }
-
-            let tagged   = rows.filter { $0.tags.contains { $0.id == tagID } }
-            let baseline = rows.filter { !$0.tags.contains { $0.id == tagID } }
-
-            guard tagged.count >= Self.minTaggedNights, baseline.count >= Self.minTaggedNights else { continue }
-
-            let avgTagged   = tagged.map(\.score).reduce(0, +) / Double(tagged.count)
-            let avgBaseline = baseline.map(\.score).reduce(0, +) / Double(baseline.count)
-
-            // Skip tags with no meaningful score impact
-            guard abs(avgTagged - avgBaseline) >= 4 else { continue }
-
-            // Compute per-metric impacts across all sleep/recovery indicators
-            let allNames = Set(rows.flatMap { $0.indicators.map(\.name) })
-            var impacts: [MetricImpact] = []
-
-            for name in allNames {
-                let taggedVals   = tagged.compactMap   { $0.indicators.first(where: { $0.name == name })?.value }
-                let baselineVals = baseline.compactMap { $0.indicators.first(where: { $0.name == name })?.value }
-                guard taggedVals.count >= Self.minTaggedNights / 2, baselineVals.count >= Self.minTaggedNights / 2 else { continue }
-
-                let taggedAvg   = taggedVals.reduce(0, +) / Double(taggedVals.count)
-                let baselineAvg = baselineVals.reduce(0, +) / Double(baselineVals.count)
-
-                let relativeDiff = abs(taggedAvg - baselineAvg) / max(abs(baselineAvg), 0.01)
-                guard relativeDiff >= 0.06 else { continue }
-
-                let unit = tagged.first?.indicators.first(where: { $0.name == name })?.unit ?? ""
-                let lowerIsBetter = MetricRegistry.definition(for: name)?.lowerIsBetter ?? false
-
-                impacts.append(MetricImpact(
-                    metricName: name,
-                    unit: unit,
-                    taggedAvg: taggedAvg,
-                    baselineAvg: baselineAvg,
-                    lowerIsBetter: lowerIsBetter
-                ))
-            }
-
-            let sortedImpacts = impacts.sorted { abs($0.delta) / max(abs($0.baselineAvg), 0.01) > abs($1.delta) / max(abs($1.baselineAvg), 0.01) }
-
-            results.append(TagCorrelation(
-                tag: tag,
-                taggedNights: tagged.count,
-                avgScoreTagged: avgTagged,
-                avgScoreBaseline: avgBaseline,
-                metricImpacts: sortedImpacts
-            ))
-        }
-
-        return results.sorted { abs($0.scoreDelta) > abs($1.scoreDelta) }
+    @MainActor
+    static func compute(tagStore: SleepTagStore, nights: [NightSummary]) -> [TagCorrelation] {
+        tagStore.availableTags
+            .compactMap { tag in insight(for: tag, nights: nights) { tagStore.isActive(tag, for: $0.night) } }
+            .sorted { abs($0.scoreDelta) > abs($1.scoreDelta) }
     }
 
-    /// Splits the past 60 days into high vs low activity (median split per metric)
-    /// and returns score-impact correlations. Mirrors the tag correlation flow but
-    /// bucketed by activity level rather than user-applied tags.
-    ///
-    /// Currently buckets on `steps`. Returns at most one correlation per metric.
-    func computeActivityCorrelations(nightStore: NightRecordStore) async -> [TagCorrelation] {
-        struct Row {
-            let score: Double
-            let steps: Double?
-            let indicators: [SleepIndicator]
-        }
+    static func insight(
+        for tag: SleepTag, nights: [NightSummary], isTagged: (NightSummary) -> Bool
+    ) -> TagCorrelation? {
+        let scored = nights.filter { $0.score > 0 }
+        let tagged = scored.filter(isTagged)
+        let baseline = scored.filter { !isTagged($0) }
+        guard tagged.count >= minTaggedNights, baseline.count >= minTaggedNights else { return nil }
 
-        let nights = (try? await nightStore.latest(90)) ?? []
-        var rows: [Row] = []
-        for n in nights where n.score > 0 {
-            let indicators = n.metrics.map { SleepIndicator(name: $0.key, detail: "", value: $0.value, unit: Self.unit(for: $0.key), category: .recovery, source: .appleHealth) }
-            rows.append(Row(score: n.score, steps: n.steps, indicators: indicators))
-        }
+        let result = TagCorrelation(
+            tag: tag,
+            taggedNights: tagged.count,
+            avgScoreTagged: mean(tagged.map(\.score)),
+            avgScoreBaseline: mean(baseline.map(\.score)),
+            metricImpacts: sameNightImpacts(tagged: tagged, baseline: baseline),
+            nextDayImpacts: nextDayImpacts(tagged: tagged, baseline: baseline, byKey: NightSummary.byKey(nights))
+        )
+        // A tag can leave the night alone and still show up the day after.
+        guard abs(result.scoreDelta) >= minScoreDelta || result.nextDayImpacts?.isEmpty == false else { return nil }
+        return result
+    }
 
-        let withSteps = rows.compactMap { row -> (Double, Row)? in
-            guard let s = row.steps else { return nil }
-            return (s, row)
-        }
-        guard withSteps.count >= 10 else { return [] }
+    /// Splits nights at the median step count of the day before, and compares
+    /// how they slept *that night*. Shown as an "Active days" pseudo-tag.
+    static func activityInsight(nights: [NightSummary]) -> TagCorrelation? {
+        let withSteps = nights.filter { $0.score > 0 && $0.steps != nil }
+        guard withSteps.count >= 10, let median = TrendMath.median(withSteps.compactMap(\.steps)) else { return nil }
+        let high = withSteps.filter { ($0.steps ?? 0) >= median }
+        let low = withSteps.filter { ($0.steps ?? 0) < median }
+        guard high.count >= 5, low.count >= 5 else { return nil }
 
-        let sortedSteps = withSteps.map(\.0).sorted()
-        let median = sortedSteps[sortedSteps.count / 2]
-        let high = withSteps.filter { $0.0 >= median }.map(\.1)
-        let low  = withSteps.filter { $0.0 <  median }.map(\.1)
-        guard high.count >= 5, low.count >= 5 else { return [] }
-
-        let avgHigh = high.map(\.score).reduce(0, +) / Double(high.count)
-        let avgLow  = low.map(\.score).reduce(0, +) / Double(low.count)
-        guard abs(avgHigh - avgLow) >= 4 else { return [] }
-
-        // Per-metric impact between high vs low activity nights.
-        let allNames = Set(rows.flatMap { $0.indicators.map(\.name) })
-        var impacts: [MetricImpact] = []
-        for name in allNames {
-            let highVals = high.compactMap { $0.indicators.first(where: { $0.name == name })?.value }
-            let lowVals  = low.compactMap  { $0.indicators.first(where: { $0.name == name })?.value }
-            guard highVals.count >= 3, lowVals.count >= 3 else { continue }
-            let highAvg = highVals.reduce(0, +) / Double(highVals.count)
-            let lowAvg  = lowVals.reduce(0, +)  / Double(lowVals.count)
-            let relDiff = abs(highAvg - lowAvg) / Swift.max(abs(lowAvg), 0.01)
-            guard relDiff >= 0.06 else { continue }
-            let unit = high.first?.indicators.first(where: { $0.name == name })?.unit ?? ""
-            let lowerIsBetter = MetricRegistry.definition(for: name)?.lowerIsBetter ?? false
-            // We model "high activity" as the "tagged" condition for reuse of the existing
-            // TagCorrelation type — UI can render this as "Active days" tag with synthetic ID.
-            impacts.append(MetricImpact(
-                metricName: name,
-                unit: unit,
-                taggedAvg: highAvg,
-                baselineAvg: lowAvg,
-                lowerIsBetter: lowerIsBetter
-            ))
-        }
-
-        // Reuse TagCorrelation's shape with a synthetic "Active days" pseudo-tag.
-        let pseudoTag = SleepTag(id: UUID(uuidString: "AAAABBBB-0000-0000-0000-AAAA00000001")!, name: "Active days")
-        let sortedImpacts = impacts.sorted { abs($0.delta) / Swift.max(abs($0.baselineAvg), 0.01) > abs($1.delta) / Swift.max(abs($1.baselineAvg), 0.01) }
-        return [TagCorrelation(
-            tag: pseudoTag,
+        let result = TagCorrelation(
+            tag: SleepTag(id: activeDaysID, name: "Active days"),
             taggedNights: high.count,
-            avgScoreTagged: avgHigh,
-            avgScoreBaseline: avgLow,
-            metricImpacts: sortedImpacts
-        )]
+            avgScoreTagged: mean(high.map(\.score)),
+            avgScoreBaseline: mean(low.map(\.score)),
+            metricImpacts: sameNightImpacts(tagged: high, baseline: low)
+        )
+        return abs(result.scoreDelta) >= minScoreDelta ? result : nil
     }
 
-    /// Display unit for a metric name. Night records store only values, so the
-    /// unit is recovered from the metric registry's known names.
+    private static let activeDaysID = UUID(uuid: (0xAA, 0xAA, 0xBB, 0xBB, 0, 0, 0, 0, 0, 0, 0xAA, 0xAA, 0, 0, 0, 1))
+
+    // MARK: - That night
+
+    /// Sleep and recovery metrics that differ by at least 6 %, biggest first.
+    /// Only registered sleep metrics count: `metrics` also carries activity for
+    /// the day the night *ends* on, often cached while that day had barely begun.
+    static func sameNightImpacts(tagged: [NightSummary], baseline: [NightSummary]) -> [MetricImpact] {
+        let names = Set((tagged + baseline).flatMap(\.metrics.keys))
+        return names.compactMap { name -> MetricImpact? in
+            guard let definition = MetricRegistry.definition(for: name) else { return nil }
+            let with = tagged.compactMap { $0.metrics[name] }
+            let without = baseline.compactMap { $0.metrics[name] }
+            guard with.count >= 5, without.count >= 5 else { return nil }
+            let impact = MetricImpact(metricName: name, unit: unit(for: name), taggedAvg: mean(with),
+                                      baselineAvg: mean(without), lowerIsBetter: definition.lowerIsBetter)
+            return relativeSize(impact) >= 0.06 ? impact : nil
+        }
+        .sorted { relativeSize($0) > relativeSize($1) }
+    }
+
+    // MARK: - The next day
+
+    private static let nextDayMetrics: [(name: String, unit: String, value: @Sendable (NightSummary) -> Double?)] = [
+        ("Steps", "steps", { $0.steps }),
+        ("Exercise", "min", { $0.exerciseMinutes }),
+        ("Active Calories", "kcal", { $0.activeCalories }),
+        ("Flights Climbed", "flights", { $0.flights }),
+        ("Peak HR", "bpm", { $0.peakHR }),
+    ]
+
+    /// Activity on the day after tagged nights versus the day after untagged
+    /// ones. Weekend days are compared with weekend days and weekdays with
+    /// weekdays, or a tag used mostly on Fridays would just measure Saturday.
+    /// Daily activity swings a lot, so only differences of two standard errors
+    /// or more are kept.
+    static func nextDayImpacts(
+        tagged: [NightSummary], baseline: [NightSummary], byKey: [String: NightSummary]
+    ) -> [MetricImpact] {
+        nextDayMetrics.compactMap { metric -> MetricImpact? in
+            func following(_ nights: [NightSummary], _ type: DayType) -> [Double] {
+                nights.filter { $0.dayType == type }.compactMap { byKey[$0.followingKey()].flatMap(metric.value) }
+            }
+            var with: [Double] = []
+            var differences: [Double] = []
+            var references: [(taggedCount: Int, variance: Double, count: Int)] = []
+            for type in DayType.allCases {
+                let values = following(tagged, type), reference = following(baseline, type)
+                guard !values.isEmpty, reference.count >= minReferenceDays else { continue }
+                let typical = mean(reference)
+                with += values
+                differences += values.map { $0 - typical }
+                references.append((values.count, variance(reference), reference.count))
+            }
+            guard with.count >= minTaggedNights / 2 else { return nil }
+
+            let n = Double(with.count)
+            let delta = mean(differences)
+            let referenceError = references.reduce(0.0) { sum, r in
+                let weight = Double(r.taggedCount) / n
+                return sum + weight * weight * r.variance / Double(r.count)
+            }
+            let standardError = (variance(differences) / n + referenceError).squareRoot()
+            guard delta != 0, abs(delta) >= 2 * standardError else { return nil }
+            return MetricImpact(metricName: metric.name, unit: metric.unit, taggedAvg: mean(with),
+                                baselineAvg: mean(with) - delta, lowerIsBetter: false)
+        }
+        .sorted { relativeSize($0) > relativeSize($1) }
+    }
+
+    // MARK: - Helpers
+
+    private static func mean(_ values: [Double]) -> Double {
+        values.isEmpty ? 0 : values.reduce(0, +) / Double(values.count)
+    }
+
+    private static func variance(_ values: [Double]) -> Double {
+        guard values.count > 1 else { return 0 }
+        let m = mean(values)
+        return values.reduce(0) { $0 + ($1 - m) * ($1 - m) } / Double(values.count - 1)
+    }
+
+    private static func relativeSize(_ impact: MetricImpact) -> Double {
+        abs(impact.delta) / max(abs(impact.baselineAvg), 0.01)
+    }
+
+    /// Display unit for a sleep metric. Night records store only values.
     static func unit(for name: String) -> String {
         switch name {
         case "Sleep Duration":                              return "hr"
         case "Sleep Efficiency", "Blood Oxygen":            return "%"
         case "REM Sleep", "Deep Sleep", "Core Sleep",
-             "Sleep Latency", "Exercise Time", "Stand Time",
-             "Workout Duration":                            return "min"
+             "Sleep Latency":                               return "min"
         case "Overnight Heart Rate", "Lowest Overnight HR": return "bpm"
         case "HRV", "Peak HRV":                             return "ms"
         case "Respiratory Rate":                            return "br/min"
         case "Wrist Temperature":                           return "°C"
-        case "Active Energy", "Basal Energy", "Workout Energy": return "kcal"
-        case "Steps":                                       return "steps"
         case "REM Cycle Count":                             return "cycles"
-        default:                                            return ""
+        case "Bedtime Consistency":                         return "bedtime"
+        case "Time to Lowest HR":                           return "fraction"
+        case "Long Awakenings":                             return "x"
+        case "Sleep Stress":                                return "score"
+        default:                                           return ""
         }
     }
 }

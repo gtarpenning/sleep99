@@ -224,8 +224,8 @@ enum MockSleepData {
                        range: 40...70),
 
         SleepIndicator(name: "Overnight Heart Rate",
-                       detail: "Average HR during sleep",
-                       value: 54,              // avg from HR signal (weight-0, tracked only)
+                       detail: "Median HR during sleep",
+                       value: 54,              // from HR signal (weight-0, tracked only)
                        unit: "bpm", category: .recovery, source: .appleWatch,
                        range: 45...75),
 
@@ -334,6 +334,10 @@ enum MockSleepData {
                 MetricImpact(metricName: "REM Sleep",        unit: "min",    taggedAvg: 68,   baselineAvg: 108,  lowerIsBetter: false),
                 MetricImpact(metricName: "Sleep Efficiency", unit: "%",      taggedAvg: 79,   baselineAvg: 88,   lowerIsBetter: false),
                 MetricImpact(metricName: "Respiratory Rate", unit: "br/min", taggedAvg: 15.8, baselineAvg: 13.8, lowerIsBetter: true),
+            ],
+            nextDayImpacts: [
+                MetricImpact(metricName: "Exercise",         unit: "min",    taggedAvg: 14,    baselineAvg: 38,    lowerIsBetter: false),
+                MetricImpact(metricName: "Steps",            unit: "steps",  taggedAvg: 5_900, baselineAvg: 8_300, lowerIsBetter: false),
             ]
         )
 
@@ -417,8 +421,9 @@ enum MockSleepData {
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())
         var rng = SeededRandom(seed: 42)
-        // Separate stream so wake times don't shift the rest of the mock history.
+        // Separate streams so later additions don't shift the rest of the mock history.
         var wakeRng = SeededRandom(seed: 7)
+        var flightsRng = SeededRandom(seed: 11)
         return (1...count).compactMap { offset -> NightSummary? in
             guard let night = cal.date(byAdding: .day, value: -offset, to: today) else { return nil }
             let weekend = DayType.classify(wakeDate: night) == .weekend
@@ -473,6 +478,7 @@ enum MockSleepData {
                 alcoholFlag: nil
             )
             s.metrics["Sleep Stress"] = Swift.max(0, Swift.min(100, 30 + (hr - 55) * 3 - (hrv - 40)))
+            s.metrics[NightSummary.flightsKey] = Swift.max(0, (9 + flightsRng.gaussian() * 5).rounded())
             return s
         }
     }

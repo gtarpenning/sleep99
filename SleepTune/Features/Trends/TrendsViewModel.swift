@@ -138,6 +138,7 @@ final class TrendsViewModel {
         case .sleepStress: return 4
         case .wakeLead: return 8
         case .steps: return 800
+        case .flights: return 2
         case .vo2Max: return 0.8
         }
     }

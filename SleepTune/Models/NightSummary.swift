@@ -36,11 +36,7 @@ struct NightSummary: Codable, Sendable, Equatable, Identifiable {
 
     var id: Date { night }
 
-    static func key(for date: Date) -> String {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withFullDate]
-        return f.string(from: date)
-    }
+    static func key(for date: Date) -> String { DayKey.string(for: date) }
 
     var key: String { Self.key(for: night) }
 
@@ -49,10 +45,72 @@ struct NightSummary: Codable, Sendable, Equatable, Identifiable {
     var efficiencyPercent: Double? { metrics["Sleep Efficiency"] }
     var deepMinutes: Double? { metrics["Deep Sleep"] }
     var remMinutes: Double? { metrics["REM Sleep"] }
+    /// Typical sleeping HR: the night's *median*, so brief spikes don't count.
     var avgHR: Double? { metrics["Overnight Heart Rate"] }
     var minHR: Double? { metrics["Lowest Overnight HR"] }
     var hrv: Double? { metrics["HRV"] }
     var respiratoryRate: Double? { metrics["Respiratory Rate"] }
+    /// Flights climbed the previous day, like `steps`.
+    var flights: Double? { metrics[Self.flightsKey] }
+
+    /// `metrics` key for the previous day's flights. Kept in the dictionary so
+    /// the store needs no migration, and named apart from the "Flights Climbed"
+    /// indicator, which covers the calendar day the night *ends* on.
+    static let flightsKey = "Flights Day Before"
+
+    /// Key of the next night's record, which carries the activity of the day
+    /// right after this night.
+    func followingKey(calendar: Calendar = .current) -> String {
+        Self.key(for: calendar.date(byAdding: .day, value: 1, to: night) ?? night)
+    }
+
+    static func byKey(_ nights: [NightSummary]) -> [String: NightSummary] {
+        Dictionary(nights.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Fills previous-day activity this record is missing; never overwrites.
+    mutating func fillActivity(from activity: DailyActivitySnapshot) {
+        steps = steps ?? activity.steps
+        activeCalories = activeCalories ?? activity.activeCalories
+        exerciseMinutes = exerciseMinutes ?? activity.exerciseMinutes
+        peakHR = peakHR ?? activity.peakHR
+        vo2Max = vo2Max ?? activity.vo2Max
+        metrics[Self.flightsKey] = metrics[Self.flightsKey] ?? activity.floorsClimbed
+    }
+
+    /// Carries over what `existing` knows and a freshly built record may not:
+    /// the user's own flag, the sleep window, and previous-day activity.
+    mutating func fillMissing(from existing: NightSummary) {
+        alcoholFlag = alcoholFlag ?? existing.alcoholFlag
+        maxHR = maxHR ?? existing.maxHR
+        if sleepStart == nil {
+            sleepStart = existing.sleepStart
+            sleepEnd = existing.sleepEnd
+        }
+        steps = steps ?? existing.steps
+        activeCalories = activeCalories ?? existing.activeCalories
+        exerciseMinutes = exerciseMinutes ?? existing.exerciseMinutes
+        peakHR = peakHR ?? existing.peakHR
+        vo2Max = vo2Max ?? existing.vo2Max
+        for name in [Self.flightsKey, WakeTiming.metricName] {
+            metrics[name] = metrics[name] ?? existing.metrics[name]
+        }
+    }
+
+    /// Brings a night stored by an older build up to date. Sleep stress is
+    /// derived from the sleeping HR, so it follows; the score is left alone.
+    mutating func applyTopUp(medianHR: Double?, activity: DailyActivitySnapshot) {
+        fillActivity(from: activity)
+        guard let medianHR else { return }
+        metrics["Overnight Heart Rate"] = medianHR
+        metrics["Sleep Stress"] = SleepStress.compute(hr: medianHR, hrv: hrv)
+    }
+
+    /// An empty, unscored night that keeps only the user's drink answer.
+    var answerOnly: NightSummary {
+        NightSummary(night: night, score: 0, sleepScore: 0, recoveryScore: 0, metrics: [:],
+                     dayType: dayType, alcoholFlag: alcoholFlag)
+    }
 
     /// Builds a summary from the dashboard's existing building blocks.
     static func make(
@@ -66,22 +124,19 @@ struct NightSummary: Codable, Sendable, Equatable, Identifiable {
     ) -> NightSummary {
         let day = calendar.startOfDay(for: night)
         let hr = signals.filter { $0.name == SleepSignalType.heartRate.rawValue }.map(\.value)
-        return NightSummary(
+        var record = NightSummary(
             night: day,
             score: summary?.score ?? 0,
             sleepScore: summary?.sleepScore ?? 0,
             recoveryScore: summary?.recoveryScore ?? 0,
             metrics: indicators.reduce(into: [:]) { $0[$1.name] = $1.value },
             maxHR: hr.max(),
-            steps: activity?.steps,
-            activeCalories: activity?.activeCalories,
-            exerciseMinutes: activity?.exerciseMinutes,
-            peakHR: activity?.peakHR,
-            vo2Max: activity?.vo2Max,
             sleepStart: sleepInterval?.start,
             sleepEnd: sleepInterval?.end,
             dayType: DayType.classify(wakeDate: day, calendar: calendar),
             alcoholFlag: nil
         )
+        if let activity { record.fillActivity(from: activity) }
+        return record
     }
 }

@@ -17,40 +17,51 @@ final class CorrelationEngineTests: XCTestCase {
         let stepsHRV = f.first { $0.x == .steps && $0.y == .hrv }
         XCTAssertNotNil(stepsHRV)
         XCTAssertGreaterThan(stepsHRV!.r, 0.8)
-        XCTAssertEqual(stepsHRV!.lagNights, 0)
+        XCTAssertEqual(stepsHRV!.timing, .sameNight)
         XCTAssertEqual(stepsHRV!.n, 40)
     }
 
-    func testPrefersLagWhenEffectIsDelayed() {
-        // HRV tonight tracks steps from two nights earlier.
-        let steps = (0..<50).map { i in Double((i * 7919) % 100) * 100 }
-        let nights = (0..<50).map { i -> NightSummary in
-            // index i is i days ago; "2 nights earlier" = index i + 2
-            let src = i + 2 < steps.count ? steps[i + 2] : 5000
-            return night(i, steps: steps[i], hrv: 20 + src / 200)
+    func testEffectTwoNightsLaterIsNotReportedAsThatNight() {
+        // HRV tracks steps from two nights earlier; nothing searches for lags.
+        var state: UInt64 = 7
+        let steps = (0..<50).map { _ -> Double in
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Double((state >> 33) % 10_000)
         }
-        let f = CorrelationEngine.finding(x: .steps, y: .hrv, lag: 2, nights: nights)
-        XCTAssertNotNil(f); XCTAssertGreaterThan(f!.r, 0.95)
-        let best = CorrelationEngine.compute(nights: nights).first { $0.x == .steps && $0.y == .hrv }
-        XCTAssertEqual(best?.lagNights, 2)
+        let nights = (0..<50).map { i -> NightSummary in
+            night(i, steps: steps[i], hrv: 20 + (i + 2 < steps.count ? steps[i + 2] : 5000) / 200)
+        }
+        XCTAssertNil(CorrelationEngine.compute(nights: nights).first { $0.x == .steps && $0.y == .hrv })
     }
 
-    func testNextDayDirectionUsesFollowingRecord() {
+    func testSleepIsComparedWithTheFollowingDaysActivity() throws {
         // Steps stored on record i describe the day before night i, i.e. the day
         // after night i+1. Make steps track the HRV of the *previous* night.
         let hrv = (0..<50).map { i in 30 + Double((i * 7919) % 40) }
         let nights = (0..<50).map { i -> NightSummary in
-            let prevNightHRV = i + 1 < hrv.count ? hrv[i + 1] : 50
-            return night(i, steps: prevNightHRV * 200, hrv: hrv[i])
+            night(i, steps: (i + 1 < hrv.count ? hrv[i + 1] : 50) * 200, hrv: hrv[i])
         }
-        let f = CorrelationEngine.finding(x: .hrv, y: .steps, lag: -1, nights: nights)
-        XCTAssertNotNil(f)
-        XCTAssertGreaterThan(f!.r, 0.95)
-        XCTAssertTrue(f!.isNextDay)
-        XCTAssertTrue(f!.headline.hasSuffix("next day"))
-        let same = CorrelationEngine.finding(x: .hrv, y: .steps, lag: 0, nights: nights)
-        XCTAssertLessThan(abs(same?.r ?? 0), f!.r)
-        XCTAssertNotNil(CorrelationEngine.compute(nights: nights).first { $0.x == .hrv && $0.y == .steps && $0.isNextDay })
+        let nextDay = try XCTUnwrap(CorrelationEngine.finding(x: .hrv, y: .steps, timing: .nextDay, nights: nights))
+        XCTAssertGreaterThan(nextDay.r, 0.95)
+        XCTAssertTrue(nextDay.headline.hasSuffix("next day"))
+        XCTAssertTrue(CorrelationEngine.compute(nights: nights).contains { $0.x == .hrv && $0.y == .steps })
+    }
+
+    func testFlightsAreComparedWithThatNight() throws {
+        let nights = (0..<40).map { i -> NightSummary in
+            var n = night(i, steps: 5000, hrv: 30 + Double(i))
+            n.metrics[NightSummary.flightsKey] = Double(i * 3)
+            // The same-named indicator covers the day the night ends on.
+            n.metrics["Flights Climbed"] = Double(100 - i)
+            return n
+        }
+        let f = try XCTUnwrap(CorrelationEngine.compute(nights: nights).first { $0.x == .flights && $0.y == .hrv })
+        XCTAssertGreaterThan(f.r, 0.95)
+        XCTAssertEqual(f.timing, .sameNight)
+        XCTAssertTrue(f.isFavorable)
+        let lowerHR = CorrelationFinding(x: .flights, y: .sleepingHR, timing: .sameNight, r: -0.5, n: 40, pairs: [])
+        XCTAssertTrue(lowerHR.isFavorable)
+        XCTAssertTrue(f.headline.hasSuffix("that night"))
     }
 
     func testTooFewNightsYieldsNothing() {

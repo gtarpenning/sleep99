@@ -11,8 +11,9 @@ struct TagCorrelationDetailSheet: View {
                 ScrollView {
                     VStack(spacing: 24) {
                         scoreImpactHero
-                        if !correlation.metricImpacts.isEmpty {
-                            metricImpactsSection
+                        MetricImpactsSection(title: "That Night", impacts: correlation.metricImpacts)
+                        if let nextDay = correlation.nextDayImpacts {
+                            MetricImpactsSection(title: "The Next Day", impacts: nextDay)
                         }
                         footerNote
                     }
@@ -84,31 +85,43 @@ struct TagCorrelationDetailSheet: View {
         }
     }
 
-    // MARK: - Metric impacts
-
-    private var metricImpactsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Metric Changes")
-                .font(.caption.weight(.semibold))
-                .tracking(0.8)
-                .textCase(.uppercase)
-                .foregroundStyle(DS.textTertiary)
-
-            VStack(spacing: 2) {
-                ForEach(correlation.metricImpacts.prefix(8)) { impact in
-                    MetricImpactRow(impact: impact)
-                }
-            }
-            .dsCard(16)
-        }
-    }
-
     private var footerNote: some View {
         Text("Based on \(correlation.taggedNights) nights tagged \"\(correlation.tag.name)\" vs \(Int(correlation.avgScoreBaseline.rounded())) avg on untagged nights. Correlations may not indicate causation.")
             .font(.caption2)
             .foregroundStyle(DS.textTertiary)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 8)
+    }
+}
+
+// MARK: - MetricImpactsSection
+
+struct MetricImpactsSection: View {
+    let title: String
+    let impacts: [MetricImpact]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .tracking(0.8)
+                .textCase(.uppercase)
+                .foregroundStyle(DS.textTertiary)
+
+            VStack(spacing: 2) {
+                if impacts.isEmpty {
+                    Text("No clear change")
+                        .font(.footnote)
+                        .foregroundStyle(DS.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                }
+                ForEach(impacts.prefix(8)) { impact in
+                    MetricImpactRow(impact: impact)
+                }
+            }
+            .dsCard(16)
+        }
     }
 }
 
@@ -124,60 +137,27 @@ private struct MetricImpactRow: View {
     var body: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(impact.metricName)
+                Text(impact.title)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(DS.textPrimary)
                 HStack(spacing: 4) {
-                    Text(formattedValue(impact.baselineAvg))
+                    Text(impact.baselineText)
                         .foregroundStyle(DS.textSecondary)
                     Image(systemName: "arrow.right")
                         .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(DS.textTertiary)
-                    Text(formattedValue(impact.taggedAvg))
+                    Text(impact.taggedText)
                         .foregroundStyle(DS.textPrimary)
                 }
                 .font(.system(size: 12))
             }
             Spacer(minLength: 0)
-            deltaLabel
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-    }
-
-    private var deltaLabel: some View {
-        let delta = impact.delta
-        let sign = delta >= 0 ? "+" : ""
-        return VStack(alignment: .trailing, spacing: 1) {
-            Text("\(sign)\(formattedDelta(delta))")
+            Text(impact.deltaText)
                 .font(.system(size: 13, weight: .bold, design: .rounded))
                 .foregroundStyle(deltaColor)
                 .monospacedDigit()
-            Text(impact.unit)
-                .font(.system(size: 9, weight: .medium))
-                .foregroundStyle(DS.textTertiary)
         }
-    }
-
-    private func formattedValue(_ v: Double) -> String {
-        switch impact.unit {
-        case "hr":
-            let h = Int(v); let m = Int((v - Double(h)) * 60)
-            return m == 0 ? "\(h)h" : "\(h)h\(m)m"
-        case "br/min":
-            return String(format: "%.1f", v)
-        case "%":
-            return String(format: "%.1f%%", v)
-        default:
-            return "\(Int(v.rounded()))"
-        }
-    }
-
-    private func formattedDelta(_ v: Double) -> String {
-        switch impact.unit {
-        case "br/min": return String(format: "%.1f", abs(v))
-        case "%":      return String(format: "%.1f", abs(v))
-        default:       return "\(Int(abs(v).rounded()))"
-        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
     }
 }

@@ -5,7 +5,7 @@ struct ScoreHeroView: View {
     let summary: SleepScoreSummary
     let date: Date
     let bins: [DopplerBin]
-    /// Deviation of last night's avg HR from 30-day personal baseline, in bpm.
+    /// Deviation of last night's median HR from the 30-day personal baseline, in bpm.
     /// Negative = better than baseline, positive = elevated (worse).
     let hrDeviation: Double
     let onPreviousDay: () -> Void
@@ -22,6 +22,8 @@ struct ScoreHeroView: View {
 
     private var scoreInt: Int { Int(summary.score.rounded()) }
     private var scoreColor: Color { DS.scoreColor(for: summary.score) }
+    /// A night nothing was recorded for scores exactly 0.
+    private var hasScore: Bool { summary.score > 0 }
     private var isToday: Bool { Calendar.current.isDateInToday(date) }
 
     /// Maps hrDeviation → ambient glow color.
@@ -76,7 +78,7 @@ struct ScoreHeroView: View {
             Group {
                 if let interval = sleepInterval, !isLoading {
                     sleepWindowDisplay(interval: interval)
-                } else {
+                } else if hasScore || isLoading {
                     subScorePills
                 }
             }
@@ -135,17 +137,17 @@ struct ScoreHeroView: View {
                     .scaleEffect(1.4)
                     .frame(height: 80)
             } else {
-                Text("\(scoreInt)")
+                Text(hasScore ? "\(scoreInt)" : "–")
                     .font(.system(size: 80, weight: .bold, design: .rounded))
-                    .foregroundStyle(scoreColor)
+                    .foregroundStyle(hasScore ? scoreColor : DS.textTertiary)
                     .contentTransition(.numericText())
             }
 
-            Text(isLoading ? "Calculating…" : DS.scoreLabel(for: summary.score))
+            Text(isLoading ? "Calculating…" : hasScore ? DS.scoreLabel(for: summary.score) : "No sleep data")
                 .font(.caption.weight(.semibold))
                 .tracking(1.4)
                 .textCase(.uppercase)
-                .foregroundStyle(isLoading ? DS.textTertiary : scoreColor.opacity(0.65))
+                .foregroundStyle(isLoading || !hasScore ? DS.textTertiary : scoreColor.opacity(0.65))
         }
         .animation(.spring(duration: 0.5), value: scoreInt)
         .animation(.easeInOut(duration: 0.3), value: isLoading)

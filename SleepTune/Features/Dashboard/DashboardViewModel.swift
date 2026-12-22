@@ -56,7 +56,8 @@ final class DashboardViewModel {
     private let localStore: SleepLocalStore
     private let authService: AuthService
     private let cloudKitService: CloudKitService
-    private let tagInsightEngine = TagInsightEngine()
+    /// The day that counted as today when data was last loaded.
+    private var currentDay = Date().startOfDay
     let nightStore: NightRecordStore
     var tagStore: SleepTagStore?
     /// Set by the container; kicks off the one-time history import once authorized.
@@ -107,7 +108,11 @@ final class DashboardViewModel {
 
     // MARK: - Load (cache-first, auto-fetches if missing)
 
+    /// The selected day can change during any `await` here (day swipes start a
+    /// new load without waiting for this one), so every step works on the day it
+    /// started with and stops once that day is no longer on screen.
     func load() async {
+        let date = selectedDate
         authorizationState = await healthKitClient.authorizationState()
         guard authorizationState == .authorized else {
             resetDashboardData()
@@ -116,16 +121,18 @@ final class DashboardViewModel {
 
         backfill?.startIfNeeded()
 
-        let stored = await localStore.loadIndicators(for: selectedDate)
+        let stored = await localStore.loadIndicators(for: date)
+        guard isSelected(date) else { return }
         if !stored.isEmpty {
             indicators = stored
-            // Load all supporting data concurrently before touching the score.
+            // Load all supporting data before touching the score.
             await loadTrendHistory()
             await refreshLastNightData()
             await loadMonthlyStats()
             await loadActivityMonthlyStats()
+            guard isSelected(date) else { return }
 
-            // If live stages show the cached duration is significantly off, refetch and show
+            // If live stages show the cached night is out of date, refetch and show
             // only that single corrected score. Otherwise score once from cache.
             // Either way the score is set exactly ONCE — no A→B flicker.
             if shouldRefreshCachedIndicators() {
@@ -140,9 +147,26 @@ final class DashboardViewModel {
         }
     }
 
+    /// Call when the app comes back to the foreground. iOS can keep it in memory
+    /// for days, so "today" moves on by itself, and last night may only have
+    /// synced from the watch since the last look.
+    func refreshAfterBackground() async {
+        let today = Date().startOfDay
+        let isNewDay = today != currentDay
+        if isNewDay, isSelected(currentDay) { selectedDate = Date() }
+        currentDay = today
+        await load()
+        if isNewDay { await prefetchWeek() }
+    }
+
+    private func isSelected(_ date: Date) -> Bool {
+        Calendar.current.isDate(date, inSameDayAs: selectedDate)
+    }
+
     // MARK: - HealthKit fetch for selected date
 
     func refreshFromHealthKit() async {
+        let date = selectedDate
         isSyncing = true
         defer { isSyncing = false }
 
@@ -155,27 +179,30 @@ final class DashboardViewModel {
                 resetDashboardData()
                 return
             }
-            let fetched = try await healthKitClient.fetchSleepIndicators(for: selectedDate)
-            if !fetched.isEmpty {
-                indicators = fetched
-                await localStore.saveIndicators(fetched, for: selectedDate)
-            }
-            // Monthly stats must be loaded BEFORE scoring so personal baselines are applied.
-            // This is the single place the score is set in this path.
-            await loadMonthlyStats()
-            recalculateScore()
-            await refreshLastNightData()
-            await loadTrendHistory()
+            let fetched = try await healthKitClient.fetchSleepIndicators(for: date)
+            if !fetched.isEmpty { await localStore.saveIndicators(fetched, for: date) }
+            guard isSelected(date) else { return }
+            // Also when empty: a day without sleep must not keep the last day's numbers.
+            indicators = fetched
         } catch {
             authorizationState = await healthKitClient.authorizationState()
-            if authorizationState == .authorized {
-                await loadMonthlyStats()
-                recalculateScore()
-                await refreshLastNightData()
-            } else {
+            guard authorizationState == .authorized else {
                 resetDashboardData()
+                return
             }
+            let stored = await localStore.loadIndicators(for: date)
+            guard isSelected(date) else { return }
+            indicators = stored
         }
+        // Monthly stats must be loaded BEFORE scoring so personal baselines are applied.
+        // This is the single place the score is set in this path.
+        await loadMonthlyStats()
+        guard isSelected(date) else { return }
+        applyScore()
+        // The night record and widget need this night's stages and signals.
+        await refreshLastNightData()
+        guard isSelected(date) else { return }
+        finishScoring()
     }
 
     func requestHealthAccess() async {
@@ -193,46 +220,65 @@ final class DashboardViewModel {
 
     func recalculateScore() {
         guard authorizationState == .authorized else { return }
+        applyScore()
+        finishScoring()
+    }
+
+    private func applyScore() {
         summary = scoreEngine.score(indicators: indicators, weights: .default, monthlyAverages: monthlyAverages)
-        let capturedSummary = summary
-        let capturedIndicators = indicators
-        let capturedDate = selectedDate
+    }
+
+    /// Stores the score just applied and refreshes everything derived from it.
+    /// Runs after the night's stages and signals are loaded, since the night
+    /// record and the widget carry them.
+    private func finishScoring() {
+        let summary = summary
+        let indicators = indicators
+        let date = selectedDate
+        let hasSleep = Self.hasSleep(indicators)
+        // Family and the Home Screen show last night, whichever day is being browsed.
+        let isLastNight = hasSleep && Calendar.current.isDateInToday(date)
+        let widget = isLastNight ? widgetSnapshot(summary: summary, indicators: indicators) : nil
         Task { @MainActor in
-            await localStore.saveScore(
-                capturedSummary.score,
-                sleepScore: capturedSummary.sleepScore,
-                recoveryScore: capturedSummary.recoveryScore,
-                for: capturedDate
-            )
-            await upsertNightRecord(indicators: capturedIndicators, summary: capturedSummary, date: capturedDate)
+            if hasSleep {
+                await localStore.saveScore(
+                    summary.score,
+                    sleepScore: summary.sleepScore,
+                    recoveryScore: summary.recoveryScore,
+                    for: date
+                )
+                await upsertNightRecord(indicators: indicators, summary: summary, date: date)
+            }
+            if let widget { WidgetSnapshotStore.save(widget) }
             await evaluateAlcohol()
             await loadTrendHistory()
             await loadSleepDebt()
             await loadWakeTiming()
-            await publishToCloudKit(capturedSummary)
             await refreshTagInsights()
-            // Write the widget snapshot only for today's score so the Home Screen
-            // doesn't reflect whichever historical date the user is browsing.
-            if Calendar.current.isDateInToday(capturedDate) {
-                let totalMinutes = capturedIndicators
-                    .first(where: { $0.name == "Sleep Duration" })
-                    .map { Int($0.value * 60) } ?? 0
-                let window = WidgetSnapshotStore.chartWindow(
-                    heartRate: lastNightHeartRateSeries, stages: lastNightStages
-                )
-                WidgetSnapshotStore.save(WidgetSnapshot(
-                    updatedAt: Date(),
-                    score: capturedSummary.score,
-                    sleepScore: capturedSummary.sleepScore,
-                    recoveryScore: capturedSummary.recoveryScore,
-                    totalSleepMinutes: totalMinutes,
-                    stages: window.map { WidgetSnapshotStore.stageSpans(from: lastNightStages, window: $0) } ?? [],
-                    hr:  window.map { WidgetSnapshotStore.linePoints(from: lastNightHeartRateSeries, window: $0) } ?? [],
-                    hrv: window.map { WidgetSnapshotStore.linePoints(from: lastNightHRVSeries, window: $0) } ?? [],
-                    rr:  window.map { WidgetSnapshotStore.linePoints(from: lastNightRespiratoryRateSeries, window: $0) } ?? []
-                ))
-            }
+            if isLastNight { await publishToCloudKit(summary, indicators: indicators) }
         }
+    }
+
+    static func hasSleep(_ indicators: [SleepIndicator]) -> Bool {
+        indicators.contains { $0.name == "Sleep Duration" && $0.value > 0 }
+    }
+
+    private func widgetSnapshot(summary: SleepScoreSummary, indicators: [SleepIndicator]) -> WidgetSnapshot {
+        let window = WidgetSnapshotStore.chartWindow(heartRate: lastNightHeartRateSeries, stages: lastNightStages)
+        func line(_ series: SleepChartSeries?) -> [WidgetLinePoint] {
+            window.map { WidgetSnapshotStore.linePoints(from: series, window: $0) } ?? []
+        }
+        return WidgetSnapshot(
+            updatedAt: Date(),
+            score: summary.score,
+            sleepScore: summary.sleepScore,
+            recoveryScore: summary.recoveryScore,
+            totalSleepMinutes: indicators.first(where: { $0.name == "Sleep Duration" }).map { DurationText.minutes($0.value) } ?? 0,
+            stages: window.map { WidgetSnapshotStore.stageSpans(from: lastNightStages, window: $0) } ?? [],
+            hr: line(lastNightHeartRateSeries),
+            hrv: line(lastNightHRVSeries),
+            rr: line(lastNightRespiratoryRateSeries)
+        )
     }
 
     func updateTrendRange(_ range: SleepScoreTrendRange) {
@@ -248,6 +294,7 @@ final class DashboardViewModel {
     /// Already-cached days are skipped, so subsequent launches are fast.
     private func prefetchWeek() async {
         guard authorizationState == .authorized else { return }
+        let hadBaseline = !monthlyStats.isEmpty
         let today = Date()
         for offset in 1..<30 {
             guard let day = Calendar.current.date(byAdding: .day, value: -offset, to: today) else { continue }
@@ -255,7 +302,9 @@ final class DashboardViewModel {
             if cached.isEmpty {
                 if let fetched = try? await healthKitClient.fetchSleepIndicators(for: day), !fetched.isEmpty {
                     await localStore.saveIndicators(fetched, for: day)
-                    let daySummary = scoreEngine.score(indicators: fetched, weights: .default)
+                    // Keep a score the user has already seen; this one has no baseline.
+                    let daySummary = await storedScore(for: day)
+                        ?? scoreEngine.score(indicators: fetched, weights: .default)
                     await localStore.saveScore(
                         daySummary.score,
                         sleepScore: daySummary.sleepScore,
@@ -273,9 +322,18 @@ final class DashboardViewModel {
         await importLegacyCacheIfNeeded()
         await loadTrendHistory()
         await loadActivityMonthlyStats()
+        // First run: last night was scored before there was any history to compare with.
+        if !hadBaseline { await reloadBaselines() }
     }
 
-    private func publishToCloudKit(_ summary: SleepScoreSummary) async {
+    private func storedScore(for day: Date) async -> SleepScoreSummary? {
+        guard let record = try? await nightStore.record(for: day), record.score > 0 else { return nil }
+        return SleepScoreSummary(date: day, score: record.score, trend: 0,
+                                 sleepScore: record.sleepScore, recoveryScore: record.recoveryScore,
+                                 confidence: 0, primarySource: .appleHealth)
+    }
+
+    private func publishToCloudKit(_ summary: SleepScoreSummary, indicators: [SleepIndicator]) async {
         guard
             authService.isSignedIn,
             let userID = authService.userID,
@@ -284,7 +342,7 @@ final class DashboardViewModel {
         // Sleep Duration is in hours; convert to minutes for the family feed display.
         let totalMinutes = indicators
             .first(where: { $0.name == "Sleep Duration" })
-            .map { Int($0.value * 60) } ?? 0
+            .map { DurationText.minutes($0.value) } ?? 0
         let avgHR  = indicators.first(where: { $0.name == "Overnight Heart Rate" }).map { Int($0.value.rounded()) }
         let avgHRV = indicators.first(where: { $0.name == "HRV" }).map { Int($0.value.rounded()) }
         do {
@@ -310,12 +368,15 @@ final class DashboardViewModel {
             return
         }
 
+        let date = selectedDate
         do {
-            let activityDate = Calendar.current.date(byAdding: .day, value: -1, to: selectedDate) ?? selectedDate
-            async let stagesTask    = healthKitClient.fetchSleepStages(for: selectedDate)
-            async let signalsTask   = healthKitClient.fetchSignals(for: selectedDate)
+            let activityDate = Calendar.current.date(byAdding: .day, value: -1, to: date) ?? date
+            async let stagesTask    = healthKitClient.fetchSleepStages(for: date)
+            async let signalsTask   = healthKitClient.fetchSignals(for: date)
             async let activityTask  = healthKitClient.fetchActivitySnapshot(for: activityDate)
             let (stages, signals, activity) = try await (stagesTask, signalsTask, activityTask)
+            await localStore.saveActivitySnapshot(activity, for: activityDate)
+            guard isSelected(date) else { return }
 
             // Find the PRIMARY sleep block — the longest contiguous run of asleep stages.
             // Using min/max of all asleep records breaks when third-party apps write wide
@@ -327,14 +388,15 @@ final class DashboardViewModel {
                 lastNightHRVSeries             = makeSignalSeries(from: clipped, type: .heartRateVariability)
                 lastNightRespiratoryRateSeries = makeSignalSeries(from: clipped, type: .respiratoryRate)
             } else {
-                lastNightStages = stages
-                lastNightHeartRateSeries       = makeSignalSeries(from: signals, type: .heartRate)
-                lastNightHRVSeries             = makeSignalSeries(from: signals, type: .heartRateVariability)
-                lastNightRespiratoryRateSeries = makeSignalSeries(from: signals, type: .respiratoryRate)
+                // No sleep logged; daytime readings aren't "last night".
+                lastNightStages = []
+                lastNightHeartRateSeries = nil
+                lastNightHRVSeries = nil
+                lastNightRespiratoryRateSeries = nil
             }
             activitySnapshot = activity
-            await localStore.saveActivitySnapshot(activity, for: activityDate)
         } catch {
+            guard isSelected(date) else { return }
             lastNightStages = []
             lastNightHeartRateSeries = nil
             lastNightHRVSeries = nil
@@ -383,21 +445,24 @@ final class DashboardViewModel {
     }
 
     private func shouldRefreshCachedIndicators() -> Bool {
-        guard let cachedSleepDuration = indicators.first(where: { $0.name == "Sleep Duration" })?.value else {
-            return false
-        }
-
-        let stageDerivedHours = stageAsleepHours(from: lastNightStages)
-        guard stageDerivedHours > 0 else { return false }
-
-        // Only trigger when mismatch is large enough to indicate stale/incorrect cache.
-        return abs(stageDerivedHours - cachedSleepDuration) >= 1.5
+        let stageHours = Self.asleepHours(in: lastNightStages)
+        guard stageHours > 0 else { return false }
+        let cachedHours = indicators.first(where: { $0.name == "Sleep Duration" })?.value ?? 0
+        // Both come from the same samples, so any real gap means the watch
+        // synced more of the night after it was cached.
+        if abs(stageHours - cachedHours) >= 5.0 / 60 { return true }
+        // Heart rate can arrive later than the stages do.
+        return lastNightHeartRateSeries != nil && !indicators.contains { $0.name == "Overnight Heart Rate" }
     }
 
-    private func stageAsleepHours(from stages: [SleepStageSample]) -> Double {
-        let asleepStages = stages.filter { $0.stage != .inBed && $0.stage != .awake }
-        let seconds = asleepStages.reduce(0.0) { partial, sample in
-            partial + sample.endDate.timeIntervalSince(sample.startDate)
+    /// Time asleep, counting stretches that two sources both logged once.
+    static func asleepHours(in stages: [SleepStageSample]) -> Double {
+        var seconds: TimeInterval = 0
+        var countedUntil = Date.distantPast
+        for stage in stages.sorted(by: { $0.startDate < $1.startDate })
+        where stage.stage != .inBed && stage.stage != .awake && stage.endDate > countedUntil {
+            seconds += stage.endDate.timeIntervalSince(max(stage.startDate, countedUntil))
+            countedUntil = stage.endDate
         }
         return seconds / 3600
     }
@@ -438,6 +503,7 @@ final class DashboardViewModel {
         }
         let history = (try? await nightStore.records(from: historyStart, to: historyEnd)) ?? []
         let stored = try? await nightStore.record(for: selected)
+        guard isSelected(selected) else { return }
         alcoholConfirmed = stored?.alcoholFlag
         guard let baseline = AlcoholHeuristic.baseline(from: history) else { alcoholResult = nil; return }
         let result = AlcoholHeuristic.evaluate(night: night, baseline: baseline)
@@ -472,8 +538,13 @@ final class DashboardViewModel {
     /// previous day's, signals give max HR, stages give the sleep window.
     private func upsertNightRecord(indicators: [SleepIndicator], summary: SleepScoreSummary, date: Date) async {
         let prevDay = Calendar.current.date(byAdding: .day, value: -1, to: date) ?? date
-        let activity = await localStore.loadActivitySnapshot(for: prevDay)
-        let isSelected = Calendar.current.isDate(date, inSameDayAs: selectedDate)
+        var activity = await localStore.loadActivitySnapshot(for: prevDay)
+        if activity == nil {
+            let fetched = await healthKitClient.fetchActivitySnapshot(for: prevDay)
+            await localStore.saveActivitySnapshot(fetched, for: prevDay)
+            activity = fetched
+        }
+        let isSelected = isSelected(date)
         var record = NightSummary.make(
             night: date,
             indicators: indicators,
@@ -482,19 +553,12 @@ final class DashboardViewModel {
             signals: [],
             sleepInterval: isSelected ? sleepIntervalIfCurrent(for: date) : nil
         )
-        if isSelected, let hr = lastNightHeartRateSeries {
+        // Loaded signals only describe this night if they end on its morning.
+        if isSelected, let hr = lastNightHeartRateSeries,
+           let last = hr.points.last?.date, Calendar.current.isDate(last, inSameDayAs: date) {
             record.maxHR = hr.points.map(\.value).max()
         }
-        // Keep fields we can't recompute here.
-        if let existing = try? await nightStore.record(for: date) {
-            record.alcoholFlag = existing.alcoholFlag
-            if record.maxHR == nil { record.maxHR = existing.maxHR }
-            if record.sleepStart == nil { record.sleepStart = existing.sleepStart; record.sleepEnd = existing.sleepEnd }
-            // Indicators cached before wake time was tracked don't carry it.
-            if record.metrics[WakeTiming.metricName] == nil {
-                record.metrics[WakeTiming.metricName] = existing.metrics[WakeTiming.metricName]
-            }
-        }
+        if let existing = try? await nightStore.record(for: date) { record.fillMissing(from: existing) }
         try? await nightStore.upsert(record)
     }
 
@@ -544,12 +608,13 @@ final class DashboardViewModel {
         UserDefaults.standard.set(true, forKey: key)
     }
 
-    /// Nights in the 30 days before `selectedDate` (exclusive), from the night store.
+    /// Tracked nights in the `days` before `date` (exclusive), from the night
+    /// store. Older builds also saved nights without any sleep data, as zeros.
     private func recentNights(days: Int, before date: Date) async -> [NightSummary] {
         let cal = Calendar.current
         guard let end = cal.date(byAdding: .day, value: -1, to: date),
               let start = cal.date(byAdding: .day, value: -days, to: date) else { return [] }
-        return (try? await nightStore.records(from: start, to: end)) ?? []
+        return ((try? await nightStore.records(from: start, to: end)) ?? []).filter { ($0.durationHours ?? 0) > 0 }
     }
 
     private static func stats(from values: [Double]) -> MetricStats? {
@@ -560,8 +625,12 @@ final class DashboardViewModel {
         )
     }
 
+    /// Baselines come from the 30 nights before the *selected* one. Measuring an
+    /// old night against today's baseline would change its score on every visit.
     private func loadMonthlyStats() async {
-        let nights = await recentNights(days: 30, before: Date())
+        let date = selectedDate
+        let nights = await recentNights(days: 30, before: date)
+        guard isSelected(date) else { return }
         var all: [String: [Double]] = [:]
         var weekday: [String: [Double]] = [:]
         var weekend: [String: [Double]] = [:]
@@ -579,7 +648,8 @@ final class DashboardViewModel {
             let we = (weekend[name] ?? []).count >= MetricSplitStats.minNights ? Self.stats(from: weekend[name] ?? []) : nil
             split[name] = MetricSplitStats(all: a, weekday: wd, weekend: we)
         }
-        guard !nights.isEmpty else { return }
+        // Nothing stored yet for last night (first launch): keep what is there.
+        if nights.isEmpty, Calendar.current.isDateInToday(date) { return }
         monthlySplitStats = split
         // Scoring baseline: all nights, or weekday-only when the user opted in
         // (falls back per metric when there aren't enough weekday nights).
@@ -594,7 +664,8 @@ final class DashboardViewModel {
     }
 
     private func loadActivityMonthlyStats() async {
-        let nights = await recentNights(days: 30, before: Date())
+        let date = selectedDate
+        let nights = await recentNights(days: 30, before: date)
         var totals: [String: [Double]] = [:]
         func collect(_ v: Double?, key: String) {
             guard let v, v > 0 else { return }
@@ -609,12 +680,13 @@ final class DashboardViewModel {
         }
         // Floors / stand time aren't on the night record; keep reading the day cache.
         let cal = Calendar.current
-        for offset in 1...30 {
-            guard let day = cal.date(byAdding: .day, value: -offset, to: Date()),
+        for offset in 2...31 {   // the selected night's own activity day is offset 1
+            guard let day = cal.date(byAdding: .day, value: -offset, to: date),
                   let snap = await localStore.loadActivitySnapshot(for: day) else { continue }
             collect(snap.floorsClimbed, key: "floors")
             collect(snap.standMinutes,  key: "stand")
         }
+        guard isSelected(date) else { return }
         let newStats = totals.compactMapValues(Self.stats(from:))
         // Only overwrite if we actually found data — preserves mock-seeded stats in DEBUG mode.
         if !newStats.isEmpty { activityMonthlyStats = newStats }
@@ -636,9 +708,9 @@ final class DashboardViewModel {
                                             activity: nil))
         }
         let nights = window.map(SleepDebtNight.init)
-        guard !nights.isEmpty else { sleepDebt = nil; return }
-
         let history = ((try? await nightStore.records(from: historyStart, to: selected)) ?? []).map(SleepDebtNight.init)
+        guard isSelected(selected) else { return }
+        guard !nights.isEmpty else { sleepDebt = nil; return }
         let need = SleepDebt.baselineNeed(from: history)
         let deepRem = history.compactMap(\.deepRemMinutes)
         let baselineDeepRem = deepRem.isEmpty ? nil : deepRem.reduce(0, +) / Double(deepRem.count)
@@ -646,14 +718,10 @@ final class DashboardViewModel {
     }
 
     private func refreshTagInsights() async {
-        var correlations: [TagCorrelation] = []
-        if let tagStore, !tagStore.availableTags.isEmpty {
-            correlations = await tagInsightEngine.compute(tagStore: tagStore, nightStore: nightStore)
-        }
-        // Activity-level correlation (active vs rest days) — independent of user tags,
-        // so it surfaces even before the user has tagged any nights.
-        let activityCorrelations = await tagInsightEngine.computeActivityCorrelations(nightStore: nightStore)
-        tagCorrelations = correlations + activityCorrelations
+        let nights = (try? await nightStore.latest(90)) ?? []
+        let tags = tagStore.map { TagInsightEngine.compute(tagStore: $0, nights: nights) } ?? []
+        // Active vs rest days needs no tags, so it shows up before any night is tagged.
+        tagCorrelations = tags + [TagInsightEngine.activityInsight(nights: nights)].compactMap { $0 }
     }
 
     private func loadTrendHistory() async {

@@ -30,7 +30,7 @@ struct MetricDetailSheet: View {
                     .padding(.vertical, 28)
                 }
             }
-            .navigationTitle(metric.name)
+            .navigationTitle(MetricRegistry.displayName(for: metric.name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
@@ -321,7 +321,7 @@ struct MetricDetailSheet: View {
         let delta = metric.rawValue - ref
         let threshold = displayPrecisionThreshold(for: metric.unit, metricName: metric.name)
         guard abs(delta) >= threshold else { return nil }
-        let deltaStr = formatted(value: delta, unit: metric.unit, signed: true, metricName: metric.name)
+        let deltaStr = formatted(value: delta, unit: metric.unit, signed: false, metricName: metric.name)
         return "\(deltaStr) \(delta > 0 ? "above" : "below") your \(refLabel)"
     }
 
@@ -362,7 +362,8 @@ struct MetricDetailSheet: View {
 
 // MARK: - Signed formatting helper
 
-private func formatted(value: Double, unit: String, signed: Bool, metricName: String? = nil) -> String {
+/// A difference between two values of `unit`, e.g. "+12 min" or "-1.4 bpm".
+func formatted(value: Double, unit: String, signed: Bool, metricName: String? = nil) -> String {
     let absoluteValue = abs(value)
     let prefix: String
     if signed {
@@ -372,9 +373,12 @@ private func formatted(value: Double, unit: String, signed: Bool, metricName: St
     }
 
     switch unit {
-    case "hr":
-        let mins = Int((absoluteValue * 60).rounded())
-        return "\(prefix)\(mins)m"
+    case "hr", "bedtime":
+        return "\(prefix)\(DurationText.minutes(absoluteValue))m"
+    case "score", "steps":
+        return "\(prefix)\(absoluteValue.formatted(.number.precision(.fractionLength(0))))"
+    case "kcal", "flights":
+        return "\(prefix)\(absoluteValue.formatted(.number.precision(.fractionLength(0)))) \(unit)"
     case "%":
         let precision = metricName == "Blood Oxygen" ? 1 : 0
         return "\(prefix)\(absoluteValue.formatted(.number.precision(.fractionLength(precision))))%"

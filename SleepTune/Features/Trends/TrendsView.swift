@@ -278,7 +278,7 @@ struct TrendChart: View {
 
     private static let ticks: [Double] = [0, 0.5, 1]
 
-    static func padded(_ v: [Double]) -> ClosedRange<Double> {
+    nonisolated static func padded(_ v: [Double]) -> ClosedRange<Double> {
         guard let lo = v.min(), let hi = v.max() else { return 0...1 }
         let pad = max((hi - lo) * 0.12, 0.5)
         return (lo - pad)...(hi + pad)

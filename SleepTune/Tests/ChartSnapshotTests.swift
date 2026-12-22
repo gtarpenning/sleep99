@@ -110,6 +110,27 @@ final class ChartSnapshotTests: XCTestCase {
         try Self.write(card, name: "breakdowncard", width: 180)
     }
 
+    func testRenderTagInsights() throws {
+        let tag = SleepTag(id: UUID(), name: "Drinks")
+        let drinks = TagCorrelation(
+            tag: tag, taggedNights: 12, avgScoreTagged: 61, avgScoreBaseline: 78,
+            metricImpacts: [.init(metricName: "Overnight Heart Rate", unit: "bpm", taggedAvg: 63, baselineAvg: 54, lowerIsBetter: true),
+                            .init(metricName: "Sleep Duration", unit: "hr", taggedAvg: 6.4, baselineAvg: 7.3, lowerIsBetter: false)],
+            nextDayImpacts: [.init(metricName: "Exercise", unit: "min", taggedAvg: 14, baselineAvg: 38, lowerIsBetter: false)])
+        try Self.write(InsightsBlockView(tagCorrelations: [drinks], activitySnapshot: nil, activityMonthlyStats: [:],
+                                         selectedDate: Date()), name: "taginsights", width: 393)
+        let sections = VStack(spacing: 24) {
+            MetricImpactsSection(title: "That Night", impacts: drinks.metricImpacts)
+            MetricImpactsSection(title: "The Next Day", impacts: drinks.nextDayImpacts ?? [])
+            MetricImpactsSection(title: "The Next Day", impacts: [])
+        }
+        try Self.write(sections, name: "tagsections", width: 345)
+        let empty = SleepScoreSummary(date: Date(), score: 0, trend: 0, sleepScore: 0, recoveryScore: 0,
+                                      confidence: 0, primarySource: .appleHealth)
+        try Self.write(ScoreHeroView(summary: empty, date: Date(), bins: [], hrDeviation: 0,
+                                     onPreviousDay: {}, onNextDay: {}), name: "nosleep", width: 393)
+    }
+
     static func write<V: View>(_ view: V, name: String, width: CGFloat) throws {
         let wrapped = view
             .frame(width: width)

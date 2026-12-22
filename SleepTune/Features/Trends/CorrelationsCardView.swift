@@ -55,7 +55,7 @@ struct CorrelationsCardView: View {
 
     private func row(_ f: CorrelationFinding) -> some View {
         HStack(spacing: 10) {
-            StrengthDots(strength: f.strength, color: f.r > 0 ? DS.green : Color(red: 1.0, green: 0.42, blue: 0.42))
+            StrengthDots(strength: f.strength, color: f.isFavorable ? DS.green : Color(red: 1.0, green: 0.42, blue: 0.42))
             VStack(alignment: .leading, spacing: 2) {
                 Text(f.headline)
                     .font(.subheadline.weight(.medium))
@@ -130,11 +130,10 @@ struct CorrelationDetailSheet: View {
 
     private var scatterCaption: String {
         var parts = ["Each dot is one night."]
-        if finding.isNextDay {
+        if finding.timing == .nextDay {
             parts.append("\(finding.y.title) is from the day after that night.")
-        } else if finding.x.isActivity {
-            let shift = finding.lagNights > 0 ? " (shifted \(finding.lagNights) day\(finding.lagNights == 1 ? "" : "s"))" : ""
-            parts.append("\(finding.x.title) is from the day before the night\(shift).")
+        } else if finding.x.isDailyActivity {
+            parts.append("\(finding.x.title) is from the day leading into that night.")
         }
         parts.append("Correlation is not causation; use this as a prompt to experiment, not a verdict.")
         return parts.joined(separator: " ")
