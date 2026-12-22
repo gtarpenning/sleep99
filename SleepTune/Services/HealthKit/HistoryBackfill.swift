@@ -21,6 +21,7 @@ final class HistoryBackfill {
     nonisolated static let wakeTopUpKey = "backfill.wakeTimeTopUpDone"
     nonisolated static let medianTopUpKey = "backfill.medianHRTopUpDone"
     nonisolated static let medianCursorKey = "backfill.medianHRTopUpCursor"
+    nonisolated static let workoutTopUpKey = "backfill.workoutTopUpDone"
     static let wakeTopUpNights = 120
     static let maxNights   = 365
     /// Long enough to look past a holiday without the watch.
@@ -45,11 +46,13 @@ final class HistoryBackfill {
 
     /// Starts (or resumes) the backfill if it hasn't completed. Safe to call repeatedly.
     func startIfNeeded() {
-        let isPending = !isComplete || ![Self.wakeTopUpKey, Self.medianTopUpKey].allSatisfy(defaults.bool(forKey:))
+        let topUps = [Self.wakeTopUpKey, Self.medianTopUpKey, Self.workoutTopUpKey]
+        let isPending = !isComplete || !topUps.allSatisfy(defaults.bool(forKey:))
         guard task == nil, isPending else { return }
         task = Task {
             if !isComplete { await run() }
             await topUpWakeTimes()
+            await topUpWorkouts()   // One quick query; before the slow pass.
             await topUpMedians()
             // A cancelled run was replaced by `rebuild`; `task` is the new one.
             if !Task.isCancelled { task = nil }
@@ -78,6 +81,36 @@ final class HistoryBackfill {
         }
         defaults.set(true, forKey: Self.medianTopUpKey)
         defaults.removeObject(forKey: Self.medianCursorKey)
+    }
+
+    /// One-time pass over nights saved before workout times were kept: notes when
+    /// the last workout of the day before ended.
+    private func topUpWorkouts() async {
+        guard isComplete, !defaults.bool(forKey: Self.workoutTopUpKey),
+              await healthKitClient.authorizationState() == .authorized else { return }
+        let nights = (try? await store.records(from: .distantPast, to: Date())) ?? []
+        if let first = nights.first?.night, let start = Calendar.current.date(byAdding: .day, value: -1, to: first) {
+            let workouts: [DateInterval]
+            do { workouts = try await healthKitClient.fetchWorkoutTimes(from: start, to: Date()) } catch { return }
+            for (key, end) in Self.lastWorkoutEnds(workouts) {
+                guard !Task.isCancelled else { return }
+                try? await store.update(key: key) {
+                    $0.metrics[NightSummary.workoutEndKey] = $0.workoutEnd ?? $0.hoursFromMidnight(end)
+                }
+            }
+        }
+        defaults.set(true, forKey: Self.workoutTopUpKey)
+    }
+
+    /// The last workout end of each day, under the key of the night that follows.
+    /// Like a day's other activity, a workout running past midnight isn't counted.
+    nonisolated static func lastWorkoutEnds(_ workouts: [DateInterval], calendar: Calendar = .current) -> [String: Date] {
+        workouts.reduce(into: [:]) { ends, workout in
+            guard calendar.isDate(workout.start, inSameDayAs: workout.end),
+                  let night = calendar.date(byAdding: .day, value: 1, to: workout.end) else { return }
+            let key = DayKey.string(for: night, calendar: calendar)
+            ends[key] = max(ends[key] ?? workout.end, workout.end)
+        }
     }
 
     /// One-time pass for installs that predate wake-time tracking: fills the

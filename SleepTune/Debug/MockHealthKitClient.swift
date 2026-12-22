@@ -26,6 +26,10 @@ final class MockHealthKitClient: HealthKitClient {
         nil
     }
 
+    override func fetchWorkoutTimes(from start: Date, to end: Date) async throws -> [DateInterval] {
+        []
+    }
+
     override func fetchSleepStages(for date: Date) async throws -> [SleepStageSample] {
         MockSleepData.stages
     }

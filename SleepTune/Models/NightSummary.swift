@@ -58,6 +58,13 @@ struct NightSummary: Codable, Sendable, Equatable, Identifiable {
     /// indicator, which covers the calendar day the night *ends* on.
     static let flightsKey = "Flights Day Before"
 
+    /// When the previous day's last workout ended, in hours from the midnight
+    /// that `night` starts with, so an evening workout is negative.
+    var workoutEnd: Double? { metrics[Self.workoutEndKey] }
+    static let workoutEndKey = "Workout End Day Before"
+
+    func hoursFromMidnight(_ date: Date) -> Double { date.timeIntervalSince(night) / 3600 }
+
     /// Key of the next night's record, which carries the activity of the day
     /// right after this night.
     func followingKey(calendar: Calendar = .current) -> String {
@@ -76,6 +83,8 @@ struct NightSummary: Codable, Sendable, Equatable, Identifiable {
         peakHR = peakHR ?? activity.peakHR
         vo2Max = vo2Max ?? activity.vo2Max
         metrics[Self.flightsKey] = metrics[Self.flightsKey] ?? activity.floorsClimbed
+        metrics[Self.workoutEndKey] = metrics[Self.workoutEndKey]
+            ?? activity.workouts.map(\.endDate).max().map(hoursFromMidnight)
     }
 
     /// Carries over what `existing` knows and a freshly built record may not:
@@ -92,7 +101,7 @@ struct NightSummary: Codable, Sendable, Equatable, Identifiable {
         exerciseMinutes = exerciseMinutes ?? existing.exerciseMinutes
         peakHR = peakHR ?? existing.peakHR
         vo2Max = vo2Max ?? existing.vo2Max
-        for name in [Self.flightsKey, WakeTiming.metricName] {
+        for name in [Self.flightsKey, Self.workoutEndKey, WakeTiming.metricName] {
             metrics[name] = metrics[name] ?? existing.metrics[name]
         }
     }

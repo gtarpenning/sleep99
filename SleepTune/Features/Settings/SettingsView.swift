@@ -119,6 +119,8 @@ struct SettingsView: View {
                 .listRowBackground(DS.surface)
                 .listRowSeparatorTint(DS.border)
 
+                AutoTagSettingsSection(store: container.autoTagStore)
+
                 Section {
                     HistoryBackfillRow(backfill: container.historyBackfill)
                 } header: {

@@ -122,6 +122,40 @@
 		BBF1A66C1A890261A528B2FE /* CorrelationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEBF1A66C1A890261A528B2F /* CorrelationEngine.swift */; };
 		BF180EF157A9FEB18A054261 /* CorrelationEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF180EF157A9FEB18A05426 /* CorrelationEngineTests.swift */; };
 		B5A13C2BBF078A720A1F9CC1 /* CorrelationsCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB5A13C2BBF078A720A1F9CC /* CorrelationsCardView.swift */; };
+		AAAA0300000000000000A300 /* InsightNight.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0300000000000000A300 /* InsightNight.swift */; };
+		AAAA0301000000000000A301 /* EffectEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0301000000000000A301 /* EffectEstimator.swift */; };
+		AAAA0302000000000000A302 /* AutoTag.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0302000000000000A302 /* AutoTag.swift */; };
+		AAAA0303000000000000A303 /* AutoTagRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0303000000000000A303 /* AutoTagRules.swift */; };
+		AAAA0304000000000000A304 /* AutoTagStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0304000000000000A304 /* AutoTagStore.swift */; };
+		AAAA0305000000000000A305 /* InsightEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0305000000000000A305 /* InsightEngine.swift */; };
+		AAAA0306000000000000A306 /* InsightBehaviour.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0306000000000000A306 /* InsightBehaviour.swift */; };
+		AAAA0307000000000000A307 /* InsightReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0307000000000000A307 /* InsightReport.swift */; };
+		AAAA0308000000000000A308 /* NightPlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0308000000000000A308 /* NightPlot.swift */; };
+		AAAA0309000000000000A309 /* InsightText.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0309000000000000A309 /* InsightText.swift */; };
+		AAAA030A000000000000A30A /* AutoTagChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB030A000000000000A30A /* AutoTagChip.swift */; };
+		AAAA030B000000000000A30B /* AutoTagDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB030B000000000000A30B /* AutoTagDetailView.swift */; };
+		AAAA030C000000000000A30C /* AutoTagSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB030C000000000000A30C /* AutoTagSettingsSection.swift */; };
+		AAAA030D000000000000A30D /* BeforeLastNightView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB030D000000000000A30D /* BeforeLastNightView.swift */; };
+		AAAA030E000000000000A30E /* InsightCountdownView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB030E000000000000A30E /* InsightCountdownView.swift */; };
+		AAAA030F000000000000A30F /* InsightDetailHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB030F000000000000A30F /* InsightDetailHeader.swift */; };
+		AAAA0310000000000000A310 /* InsightDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0310000000000000A310 /* InsightDetailView.swift */; };
+		AAAA0311000000000000A311 /* InsightGroupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0311000000000000A311 /* InsightGroupView.swift */; };
+		AAAA0312000000000000A312 /* InsightListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0312000000000000A312 /* InsightListView.swift */; };
+		AAAA0313000000000000A313 /* InsightOverlapCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0313000000000000A313 /* InsightOverlapCard.swift */; };
+		AAAA0314000000000000A314 /* InsightPill.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0314000000000000A314 /* InsightPill.swift */; };
+		AAAA0315000000000000A315 /* InsightRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0315000000000000A315 /* InsightRow.swift */; };
+		AAAA0316000000000000A316 /* InsightsEmptyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0316000000000000A316 /* InsightsEmptyView.swift */; };
+		AAAA0317000000000000A317 /* InsightsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0317000000000000A317 /* InsightsView.swift */; };
+		AAAA0318000000000000A318 /* InsightsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0318000000000000A318 /* InsightsViewModel.swift */; };
+		AAAA0319000000000000A319 /* LateWorkoutLimitView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0319000000000000A319 /* LateWorkoutLimitView.swift */; };
+		AAAA031A000000000000A31A /* NightAxis.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB031A000000000000A31A /* NightAxis.swift */; };
+		AAAA031B000000000000A31B /* NightDotPlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB031B000000000000A31B /* NightDotPlot.swift */; };
+		AAAA031C000000000000A31C /* NightDotRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB031C000000000000A31C /* NightDotRow.swift */; };
+		AAAA031D000000000000A31D /* OtherChangesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB031D000000000000A31D /* OtherChangesView.swift */; };
+		AAAA031E000000000000A31E /* TopInsightCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB031E000000000000A31E /* TopInsightCard.swift */; };
+		AAAA031F000000000000A31F /* WorkoutTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB031F000000000000A31F /* WorkoutTimelineView.swift */; };
+		AAAA0320000000000000A320 /* InsightEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0320000000000000A320 /* InsightEngineTests.swift */; };
+		AAAA0321000000000000A321 /* InsightSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0321000000000000A321 /* InsightSnapshotTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -278,6 +312,40 @@
 		FEBF1A66C1A890261A528B2F /* CorrelationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CorrelationEngine.swift; sourceTree = "<group>"; };
 		FEF180EF157A9FEB18A05426 /* CorrelationEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CorrelationEngineTests.swift; sourceTree = "<group>"; };
 		FB5A13C2BBF078A720A1F9CC /* CorrelationsCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CorrelationsCardView.swift; sourceTree = "<group>"; };
+		BBBB0300000000000000A300 /* InsightNight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightNight.swift; sourceTree = "<group>"; };
+		BBBB0301000000000000A301 /* EffectEstimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EffectEstimator.swift; sourceTree = "<group>"; };
+		BBBB0302000000000000A302 /* AutoTag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoTag.swift; sourceTree = "<group>"; };
+		BBBB0303000000000000A303 /* AutoTagRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoTagRules.swift; sourceTree = "<group>"; };
+		BBBB0304000000000000A304 /* AutoTagStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoTagStore.swift; sourceTree = "<group>"; };
+		BBBB0305000000000000A305 /* InsightEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightEngine.swift; sourceTree = "<group>"; };
+		BBBB0306000000000000A306 /* InsightBehaviour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightBehaviour.swift; sourceTree = "<group>"; };
+		BBBB0307000000000000A307 /* InsightReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightReport.swift; sourceTree = "<group>"; };
+		BBBB0308000000000000A308 /* NightPlot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightPlot.swift; sourceTree = "<group>"; };
+		BBBB0309000000000000A309 /* InsightText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightText.swift; sourceTree = "<group>"; };
+		BBBB030A000000000000A30A /* AutoTagChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoTagChip.swift; sourceTree = "<group>"; };
+		BBBB030B000000000000A30B /* AutoTagDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoTagDetailView.swift; sourceTree = "<group>"; };
+		BBBB030C000000000000A30C /* AutoTagSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoTagSettingsSection.swift; sourceTree = "<group>"; };
+		BBBB030D000000000000A30D /* BeforeLastNightView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeforeLastNightView.swift; sourceTree = "<group>"; };
+		BBBB030E000000000000A30E /* InsightCountdownView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightCountdownView.swift; sourceTree = "<group>"; };
+		BBBB030F000000000000A30F /* InsightDetailHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightDetailHeader.swift; sourceTree = "<group>"; };
+		BBBB0310000000000000A310 /* InsightDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightDetailView.swift; sourceTree = "<group>"; };
+		BBBB0311000000000000A311 /* InsightGroupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightGroupView.swift; sourceTree = "<group>"; };
+		BBBB0312000000000000A312 /* InsightListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightListView.swift; sourceTree = "<group>"; };
+		BBBB0313000000000000A313 /* InsightOverlapCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightOverlapCard.swift; sourceTree = "<group>"; };
+		BBBB0314000000000000A314 /* InsightPill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightPill.swift; sourceTree = "<group>"; };
+		BBBB0315000000000000A315 /* InsightRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightRow.swift; sourceTree = "<group>"; };
+		BBBB0316000000000000A316 /* InsightsEmptyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsEmptyView.swift; sourceTree = "<group>"; };
+		BBBB0317000000000000A317 /* InsightsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsView.swift; sourceTree = "<group>"; };
+		BBBB0318000000000000A318 /* InsightsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsViewModel.swift; sourceTree = "<group>"; };
+		BBBB0319000000000000A319 /* LateWorkoutLimitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LateWorkoutLimitView.swift; sourceTree = "<group>"; };
+		BBBB031A000000000000A31A /* NightAxis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightAxis.swift; sourceTree = "<group>"; };
+		BBBB031B000000000000A31B /* NightDotPlot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightDotPlot.swift; sourceTree = "<group>"; };
+		BBBB031C000000000000A31C /* NightDotRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightDotRow.swift; sourceTree = "<group>"; };
+		BBBB031D000000000000A31D /* OtherChangesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OtherChangesView.swift; sourceTree = "<group>"; };
+		BBBB031E000000000000A31E /* TopInsightCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopInsightCard.swift; sourceTree = "<group>"; };
+		BBBB031F000000000000A31F /* WorkoutTimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutTimelineView.swift; sourceTree = "<group>"; };
+		BBBB0320000000000000A320 /* InsightEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightEngineTests.swift; sourceTree = "<group>"; };
+		BBBB0321000000000000A321 /* InsightSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightSnapshotTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -448,6 +516,7 @@
 			children = (
 				9C5DE9E6E911BFEF6AF6E192 /* Auth */,
 				DFC7662F721CFAFEDFD26E2F /* Dashboard */,
+				CCCC0301000000000000A301 /* Insights */,
 				301A33B14224C79A673369CA /* Family */,
 				28764B9B3D00218D6BF2DE73 /* Settings */,
 				A22A2A2A2A2A2A2A2A2A2A2A /* Trends */,
@@ -538,6 +607,7 @@
 		B279BDDE871FE96F6413919A /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				CCCC0300000000000000A300 /* Insights */,
 				A11A1A1A1A1A1A1A1A1A1A1A /* Analytics */,
 				A6D8EE862578717C20F98A76 /* Auth */,
 				17CC56DB94A3802A5F96B175 /* CloudKit */,
@@ -573,6 +643,8 @@
 				BBBB0103000000000000A103 /* WakeTimingTests.swift */,
 				BBBB0208000000000000A208 /* NightSummaryTests.swift */,
 				BBBB0207000000000000A207 /* TagInsightEngineTests.swift */,
+				BBBB0320000000000000A320 /* InsightEngineTests.swift */,
+				BBBB0321000000000000A321 /* InsightSnapshotTests.swift */,
 				BBBB0206000000000000A206 /* DayKeyTests.swift */,
 				BBBB0104000000000000A104 /* TrendsViewModelTests.swift */,
 				BBBB000B000000000000A00B /* MetricProfilesTests.swift */,
@@ -629,6 +701,52 @@
 				BBBB0204000000000000A204 /* DayKey.swift */,
 			);
 			path = Utilities;
+			sourceTree = "<group>";
+		};
+		CCCC0300000000000000A300 /* Insights */ = {
+			isa = PBXGroup;
+			children = (
+				BBBB0300000000000000A300 /* InsightNight.swift */,
+				BBBB0301000000000000A301 /* EffectEstimator.swift */,
+				BBBB0302000000000000A302 /* AutoTag.swift */,
+				BBBB0303000000000000A303 /* AutoTagRules.swift */,
+				BBBB0304000000000000A304 /* AutoTagStore.swift */,
+				BBBB0305000000000000A305 /* InsightEngine.swift */,
+				BBBB0306000000000000A306 /* InsightBehaviour.swift */,
+				BBBB0307000000000000A307 /* InsightReport.swift */,
+				BBBB0308000000000000A308 /* NightPlot.swift */,
+				BBBB0309000000000000A309 /* InsightText.swift */,
+			);
+			path = Insights;
+			sourceTree = "<group>";
+		};
+		CCCC0301000000000000A301 /* Insights */ = {
+			isa = PBXGroup;
+			children = (
+				BBBB030A000000000000A30A /* AutoTagChip.swift */,
+				BBBB030B000000000000A30B /* AutoTagDetailView.swift */,
+				BBBB030C000000000000A30C /* AutoTagSettingsSection.swift */,
+				BBBB030D000000000000A30D /* BeforeLastNightView.swift */,
+				BBBB030E000000000000A30E /* InsightCountdownView.swift */,
+				BBBB030F000000000000A30F /* InsightDetailHeader.swift */,
+				BBBB0310000000000000A310 /* InsightDetailView.swift */,
+				BBBB0311000000000000A311 /* InsightGroupView.swift */,
+				BBBB0312000000000000A312 /* InsightListView.swift */,
+				BBBB0313000000000000A313 /* InsightOverlapCard.swift */,
+				BBBB0314000000000000A314 /* InsightPill.swift */,
+				BBBB0315000000000000A315 /* InsightRow.swift */,
+				BBBB0316000000000000A316 /* InsightsEmptyView.swift */,
+				BBBB0317000000000000A317 /* InsightsView.swift */,
+				BBBB0318000000000000A318 /* InsightsViewModel.swift */,
+				BBBB0319000000000000A319 /* LateWorkoutLimitView.swift */,
+				BBBB031A000000000000A31A /* NightAxis.swift */,
+				BBBB031B000000000000A31B /* NightDotPlot.swift */,
+				BBBB031C000000000000A31C /* NightDotRow.swift */,
+				BBBB031D000000000000A31D /* OtherChangesView.swift */,
+				BBBB031E000000000000A31E /* TopInsightCard.swift */,
+				BBBB031F000000000000A31F /* WorkoutTimelineView.swift */,
+			);
+			path = Insights;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -767,6 +885,8 @@
 				AAAA0103000000000000A103 /* WakeTimingTests.swift in Sources */,
 				AAAA0208000000000000A208 /* NightSummaryTests.swift in Sources */,
 				AAAA0207000000000000A207 /* TagInsightEngineTests.swift in Sources */,
+				AAAA0320000000000000A320 /* InsightEngineTests.swift in Sources */,
+				AAAA0321000000000000A321 /* InsightSnapshotTests.swift in Sources */,
 				AAAA0206000000000000A206 /* DayKeyTests.swift in Sources */,
 				AAAA0104000000000000A104 /* TrendsViewModelTests.swift in Sources */,
 				AAAA000B000000000000A00B /* MetricProfilesTests.swift in Sources */,
@@ -808,6 +928,38 @@
 				A2C3D4E5F6A7B8C9D0E1F2A3 /* DailyActivitySnapshot.swift in Sources */,
 				2B3C4D5E6F7A8B9C0D1E2F3A /* TagCorrelation.swift in Sources */,
 				4D5E6F7A8B9C0D1E2F3A4B5C /* TagInsightEngine.swift in Sources */,
+				AAAA0300000000000000A300 /* InsightNight.swift in Sources */,
+				AAAA0301000000000000A301 /* EffectEstimator.swift in Sources */,
+				AAAA0302000000000000A302 /* AutoTag.swift in Sources */,
+				AAAA0303000000000000A303 /* AutoTagRules.swift in Sources */,
+				AAAA0304000000000000A304 /* AutoTagStore.swift in Sources */,
+				AAAA0305000000000000A305 /* InsightEngine.swift in Sources */,
+				AAAA0306000000000000A306 /* InsightBehaviour.swift in Sources */,
+				AAAA0307000000000000A307 /* InsightReport.swift in Sources */,
+				AAAA0308000000000000A308 /* NightPlot.swift in Sources */,
+				AAAA0309000000000000A309 /* InsightText.swift in Sources */,
+				AAAA030A000000000000A30A /* AutoTagChip.swift in Sources */,
+				AAAA030B000000000000A30B /* AutoTagDetailView.swift in Sources */,
+				AAAA030C000000000000A30C /* AutoTagSettingsSection.swift in Sources */,
+				AAAA030D000000000000A30D /* BeforeLastNightView.swift in Sources */,
+				AAAA030E000000000000A30E /* InsightCountdownView.swift in Sources */,
+				AAAA030F000000000000A30F /* InsightDetailHeader.swift in Sources */,
+				AAAA0310000000000000A310 /* InsightDetailView.swift in Sources */,
+				AAAA0311000000000000A311 /* InsightGroupView.swift in Sources */,
+				AAAA0312000000000000A312 /* InsightListView.swift in Sources */,
+				AAAA0313000000000000A313 /* InsightOverlapCard.swift in Sources */,
+				AAAA0314000000000000A314 /* InsightPill.swift in Sources */,
+				AAAA0315000000000000A315 /* InsightRow.swift in Sources */,
+				AAAA0316000000000000A316 /* InsightsEmptyView.swift in Sources */,
+				AAAA0317000000000000A317 /* InsightsView.swift in Sources */,
+				AAAA0318000000000000A318 /* InsightsViewModel.swift in Sources */,
+				AAAA0319000000000000A319 /* LateWorkoutLimitView.swift in Sources */,
+				AAAA031A000000000000A31A /* NightAxis.swift in Sources */,
+				AAAA031B000000000000A31B /* NightDotPlot.swift in Sources */,
+				AAAA031C000000000000A31C /* NightDotRow.swift in Sources */,
+				AAAA031D000000000000A31D /* OtherChangesView.swift in Sources */,
+				AAAA031E000000000000A31E /* TopInsightCard.swift in Sources */,
+				AAAA031F000000000000A31F /* WorkoutTimelineView.swift in Sources */,
 				AAAA0002000000000000A002 /* SleepStress.swift in Sources */,
 				AAAA0003000000000000A003 /* SleepDebt.swift in Sources */,
 				AAAA0004000000000000A004 /* NotificationService.swift in Sources */,

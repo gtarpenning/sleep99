@@ -191,6 +191,17 @@ class HealthKitClient {
         return TrendMath.median(heartRate.map(\.bpm))
     }
 
+    /// When every workout in the span started and ended, oldest first.
+    func fetchWorkoutTimes(from start: Date, to end: Date) async throws -> [DateInterval] {
+        let workouts: [HKWorkout] = try await fetchSamples(
+            type: HKObjectType.workoutType(),
+            predicate: HKQuery.predicateForSamples(withStart: start, end: end, options: [.strictStartDate, .strictEndDate]),
+            limit: HKObjectQueryNoLimit,
+            sort: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]
+        )
+        return workouts.map { DateInterval(start: $0.startDate, end: max($0.startDate, $0.endDate)) }
+    }
+
     func fetchSleepIndicators(for date: Date) async throws -> [SleepIndicator] {
         let sleepWindow = sleepInterval(for: date)
         let sleepPredicate = HKQuery.predicateForSamples(

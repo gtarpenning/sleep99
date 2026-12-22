@@ -1,8 +1,16 @@
 import SwiftUI
 
-struct SleepTagBarView: View {
-    var store: SleepTagStore
+struct SleepTagBarView<Leading: View>: View {
+    let store: SleepTagStore
     let date: Date
+    /// Shown before the user's own tags, in the same row.
+    let leading: Leading
+
+    init(store: SleepTagStore, date: Date, @ViewBuilder leading: () -> Leading = { EmptyView() }) {
+        self.store = store
+        self.date = date
+        self.leading = leading()
+    }
 
     @State private var newTagName = ""
     @State private var isAddingTag = false
@@ -13,6 +21,7 @@ struct SleepTagBarView: View {
             // Scrollable pill row
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
+                    leading
                     ForEach(store.availableTags) { tag in
                         let active = store.isActive(tag, for: date)
                         TagPill(name: tag.name, isActive: active) {

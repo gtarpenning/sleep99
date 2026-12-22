@@ -51,6 +51,11 @@ final class SleepTagStore {
         return availableTags.filter { ids.contains($0.id) }
     }
 
+    /// Every `DayKey` the tag was set on.
+    func days(with tag: SleepTag) -> Set<String> {
+        Set(activeTags.filter { $0.value.contains(tag.id) }.keys)
+    }
+
     // MARK: - Persistence
 
     private func key(for date: Date) -> String {

@@ -8,6 +8,14 @@ enum InsightConfidence: String, Codable, Sendable {
     case early
     /// Too few nights, or nothing to see yet.
     case learning
+
+    var rank: Int {
+        switch self {
+        case .clear: 0
+        case .early: 1
+        case .learning: 2
+        }
+    }
 }
 
 struct Insight<Behaviour: Hashable & Sendable>: Sendable {
@@ -23,19 +31,19 @@ enum InsightEngine {
     /// Nights needed with, and without, before anything is claimed.
     static let minimumNights = 8
     /// Share of "clear" insights allowed to be luck. Recalculating every day
-    /// gives luck many tries, so callers must also wait until an insight has
-    /// stayed clear for 14 days: without that, a third of people see a false
+    /// gives luck many tries, so `InsightReport` also waits until an insight
+    /// has stayed clear for 14 nights: without that, a third of people see a false
     /// one sooner or later; with it, about one in twenty.
     static let falseDiscoveryRate = 0.03
     static let earlyStrength = 2.0
 
     static func insights<B: Hashable & Sendable>(
-        for behaviours: [(B, [Bool?])], nights: [InsightNight], metrics: [InsightMetric] = InsightMetric.allCases,
-        falseDiscoveryRate: Double = falseDiscoveryRate
+        for behaviours: [(B, [Bool?])], nights: [InsightNight], falseDiscoveryRate: Double = falseDiscoveryRate,
+        metrics: (B) -> [InsightMetric] = { _ in InsightMetric.allCases }
     ) -> [Insight<B>] {
         var found: [Insight<B>] = []
         for (behaviour, did) in behaviours {
-            for metric in metrics {
+            for metric in metrics(behaviour) {
                 let usable = nights.indices.filter { did[$0] != nil && nights[$0].values[metric] != nil }
                 let answers = usable.map { did[$0] == true }
                 let with = answers.count(where: { $0 })
