@@ -54,6 +54,13 @@ enum TrendMath {
         return points.map(\.value).reduce(0, +) / Double(points.count)
     }
 
+    static func median(_ values: [Double]) -> Double? {
+        guard !values.isEmpty else { return nil }
+        let sorted = values.sorted()
+        let mid = sorted.count / 2
+        return sorted.count.isMultiple(of: 2) ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid]
+    }
+
     /// Least-squares slope in value-per-day, plus the total change over the span.
     static func linearTrend(_ points: [TrendPoint]) -> (slopePerDay: Double, change: Double)? {
         guard points.count >= 3, let first = points.map(\.date).min() else { return nil }

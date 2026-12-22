@@ -43,10 +43,12 @@ struct InsightsBlockView: View {
 
             VStack(spacing: 8) {
                 ForEach(tagCorrelations.prefix(3)) { correlation in
-                    TagInsightRow(correlation: correlation)
-                        .contentShape(Rectangle())
-                        .onTapGesture { selectedCorrelation = correlation }
-                        .padding(.horizontal, 20)
+                    Button { selectedCorrelation = correlation } label: {
+                        TagInsightRow(correlation: correlation)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, 20)
                 }
             }
         }
@@ -148,12 +150,17 @@ private struct TagInsightRow: View {
                         .font(.caption)
                         .foregroundStyle(DS.textTertiary)
                 }
-                if let top = correlation.metricImpacts.first {
-                    Text(topImpactSummary(top))
-                        .font(.caption)
-                        .foregroundStyle(DS.textSecondary)
-                        .lineLimit(1)
+                Group {
+                    if let top = correlation.metricImpacts.first {
+                        Text("That night · \(summary(of: top))")
+                    }
+                    if let top = correlation.nextDayImpacts?.first {
+                        Text("Next day · \(summary(of: top))")
+                    }
                 }
+                .font(.caption)
+                .foregroundStyle(DS.textSecondary)
+                .lineLimit(1)
             }
             Spacer(minLength: 0)
             scoreDeltaView
@@ -180,22 +187,10 @@ private struct TagInsightRow: View {
         }
     }
 
-    private func topImpactSummary(_ impact: MetricImpact) -> String {
-        let from = formatMetricValue(impact.baselineAvg, unit: impact.unit)
-        let to   = formatMetricValue(impact.taggedAvg,   unit: impact.unit)
-        return "\(impact.metricName): \(from) → \(to)"
-    }
-
-    private func formatMetricValue(_ v: Double, unit: String) -> String {
-        switch unit {
-        case "hr":
-            let h = Int(v); let m = Int((v - Double(h)) * 60)
-            return m == 0 ? "\(h)h" : "\(h)h\(m)m"
-        case "br/min":
-            return String(format: "%.1f", v)
-        default:
-            return "\(Int(v.rounded())) \(unit)"
-        }
+    private func summary(of impact: MetricImpact) -> String {
+        // The unit once, at the end: "Median HR 54.0 → 63.0 bpm".
+        let from = impact.baselineText.replacing(" \(impact.unit)", with: "")
+        return "\(impact.title) \(from) → \(impact.taggedText)"
     }
 }
 

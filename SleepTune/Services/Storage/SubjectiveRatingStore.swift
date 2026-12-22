@@ -23,11 +23,23 @@ final class SubjectiveRatingStore {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        migrateLegacyKeys()
     }
 
+    private static let keyPrefix = "subjectiveRating_"
+
     private func key(for date: Date) -> String {
-        let day = ISO8601DateFormatter().string(from: Calendar.current.startOfDay(for: date))
-        return "subjectiveRating_\(day)"
+        Self.keyPrefix + DayKey.string(for: date)
+    }
+
+    /// Renames ratings saved under full UTC timestamps, from before `DayKey`.
+    private func migrateLegacyKeys() {
+        for old in defaults.dictionaryRepresentation().keys where old.hasPrefix(Self.keyPrefix) {
+            let new = Self.keyPrefix + DayKey.migrating(String(old.dropFirst(Self.keyPrefix.count)))
+            guard new != old, let data = defaults.data(forKey: old) else { continue }
+            if defaults.data(forKey: new) == nil { defaults.set(data, forKey: new) }
+            defaults.removeObject(forKey: old)
+        }
     }
 
     func rating(for date: Date) -> SubjectiveRating? {

@@ -68,9 +68,18 @@ enum NightSchemaV1: VersionedSchema {
             updatedAt = Date()
         }
 
+        /// `night` was midnight wherever the phone was when it was saved. After a
+        /// trip that is some other hour, possibly of the day before, so go by
+        /// the key. (Keys written by old builds east of UTC are a day off; those
+        /// keep the stored date.)
+        private var localNight: Date {
+            guard let day = DayKey.date(from: key), abs(day.timeIntervalSince(night)) <= 14 * 3600 else { return night }
+            return day
+        }
+
         var summary: NightSummary {
             NightSummary(
-                night: night, score: score, sleepScore: sleepScore, recoveryScore: recoveryScore,
+                night: localNight, score: score, sleepScore: sleepScore, recoveryScore: recoveryScore,
                 metrics: metrics, maxHR: maxHR, steps: steps, activeCalories: activeCalories,
                 exerciseMinutes: exerciseMinutes, peakHR: peakHR, vo2Max: vo2Max,
                 sleepStart: sleepStart, sleepEnd: sleepEnd,

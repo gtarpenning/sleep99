@@ -58,7 +58,7 @@ struct ScoreBreakdownView: View {
         switch name {
         case "Sleep Duration":      return "Duration"
         case "Bedtime Consistency":  return "Bedtime"
-        case "Overnight Heart Rate": return "Avg HR"
+        case "Overnight Heart Rate": return "Median HR"
         case "Lowest Overnight HR": return "Lowest HR"
         case "Time to Lowest HR":   return "Min HR timing"
         case "Respiratory Rate":    return "Resp rate"
@@ -69,7 +69,7 @@ struct ScoreBreakdownView: View {
     private func formatted(_ i: SleepIndicator) -> String {
         let v = i.value
         switch i.unit {
-        case "hr":       return "\(Int(v))h \(Int((v - Double(Int(v))) * 60))m"
+        case "hr":       return DurationText.hoursMinutes(v)
         case "min":      return "\(Int(v.rounded()))m"
         case "fraction": return String(format: "%.2f", v)
         case "bedtime":

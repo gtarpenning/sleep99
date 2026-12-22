@@ -5,8 +5,6 @@ struct SleepDebtNight: Equatable, Sendable {
     let date: Date
     /// Hours asleep.
     let hours: Double
-    /// Sleep efficiency in percent (0–100), if known.
-    var efficiencyPercent: Double? = nil
     /// Deep + REM minutes, if known.
     var deepRemMinutes: Double? = nil
     /// Exercise minutes logged the day before this night.
@@ -15,22 +13,21 @@ struct SleepDebtNight: Equatable, Sendable {
     /// when estimating baseline need.
     var score: Double? = nil
 
-    init(date: Date, hours: Double, efficiencyPercent: Double? = nil, deepRemMinutes: Double? = nil,
+    init(date: Date, hours: Double, deepRemMinutes: Double? = nil,
          exerciseMinutesPrevDay: Double? = nil, score: Double? = nil) {
         self.date = date
         self.hours = hours
-        self.efficiencyPercent = efficiencyPercent
         self.deepRemMinutes = deepRemMinutes
         self.exerciseMinutesPrevDay = exerciseMinutesPrevDay
         self.score = score
     }
 
     init(_ n: NightSummary) {
+        let deepRem = (n.deepMinutes ?? 0) + (n.remMinutes ?? 0)
         self.init(
             date: n.night,
             hours: n.durationHours ?? 0,
-            efficiencyPercent: n.efficiencyPercent,
-            deepRemMinutes: (n.deepMinutes ?? 0) + (n.remMinutes ?? 0) > 0 ? (n.deepMinutes ?? 0) + (n.remMinutes ?? 0) : nil,
+            deepRemMinutes: deepRem > 0 ? deepRem : nil,
             exerciseMinutesPrevDay: n.exerciseMinutes,
             score: n.score > 0 ? n.score : nil
         )
@@ -46,15 +43,15 @@ struct SleepDebtLedgerEntry: Equatable, Sendable, Identifiable {
     let effectiveHours: Double
     /// Raw hours asleep.
     let hours: Double
-    /// Weight this night carries in the total.
-    let weight: Double
+    /// Running debt once this night is counted.
+    let debtAfter: Double
     var id: Date { date }
     /// Positive = shortfall.
     var delta: Double { need - effectiveHours }
 }
 
 struct SleepDebtSummary: Equatable, Sendable {
-    /// Weighted hours behind need over the last 14 nights, floor 0.
+    /// Hours of debt carried after the selected night, floor 0.
     let totalDebt: Double
     let nightsCounted: Int
     let avgHours: Double
@@ -65,8 +62,6 @@ struct SleepDebtSummary: Equatable, Sendable {
     let ledger: [SleepDebtLedgerEntry]
     /// Consecutive nights, ending on the selected night, that met need.
     let recoveryStreak: Int
-    /// Ledger debt before the recovery-streak discount was applied.
-    let ledgerDebt: Double
 
     enum Trend: Equatable, Sendable { case improving, steady, worsening }
 
@@ -82,7 +77,7 @@ struct SleepDebtSummary: Equatable, Sendable {
     }
 
     init(totalDebt: Double, nightsCounted: Int, avgHours: Double, need: Double, trend: Trend,
-         ledger: [SleepDebtLedgerEntry] = [], recoveryStreak: Int = 0, ledgerDebt: Double? = nil) {
+         ledger: [SleepDebtLedgerEntry] = [], recoveryStreak: Int = 0) {
         self.totalDebt = totalDebt
         self.nightsCounted = nightsCounted
         self.avgHours = avgHours
@@ -90,59 +85,47 @@ struct SleepDebtSummary: Equatable, Sendable {
         self.trend = trend
         self.ledger = ledger
         self.recoveryStreak = recoveryStreak
-        self.ledgerDebt = ledgerDebt ?? totalDebt
     }
 }
 
-/// 14-night weighted sleep debt.
+/// Sleep debt as a running balance over the last 14 nights.
 ///
-/// Modelled on how Rise, Whoop and Garmin frame it:
 ///   need_t   = baseline + strain bonus (prior-day exercise)
-///   banked_t = hours × quality factor (efficiency, deep+REM vs personal baseline)
-///   debt     = Σ w_k · (need − banked)   over the last 14 nights
+///   banked_t = hours, trimmed up to 10 % when deep + REM is well under baseline
+///   debt_t   = max(0, debt_{t-1} · keep_t + (need_t − banked_t))
 ///
-/// A recovery streak (consecutive nights that banked ≥ 95 % of need, ending on
-/// the selected night) then discounts the ledger: ×0.6, ×0.3, ×0.1 for 1, 2, 3+
-/// nights, and surplus on those nights is credited in full.
-///
-/// Weights sum to `weightTotal`, with the most recent night carrying 15 % and
-/// the remaining 85 % declining geometrically over the prior 13 nights. So a
-/// steady 1 h nightly shortfall reads as `weightTotal` hours of debt — right
-/// on the "keep it under 5 h" line Rise recommends.
+/// `keep_t` is `carry` (0.8) after a short night, so unpaid debt fades by a
+/// fifth each night and a steady 1 h nightly shortfall settles at `targetDebt`.
+/// A night at or above need halves what is left on top of that, and any surplus
+/// repays hour for hour, so two or three good nights clear a bad week — and
+/// because the balance is carried forward, a later short night only adds its
+/// own shortfall instead of bringing the old debt back.
 enum SleepDebt {
 
     static let windowNights   = 14
-    static let weightTotal    = 5.0
-    static let lastNightShare = 0.15
-    static let decayRatio     = 0.85
-    static let surplusCredit  = 0.5
-    /// Multiplier applied to the ledger after N consecutive on-target nights.
-    /// Recovery studies show most subjective/cognitive recovery within 2–3
-    /// full nights, so a streak pays debt down far faster than the ledger alone.
-    static let recoveryFactors: [Double] = [1.0, 0.6, 0.3, 0.1]
-    /// A night counts toward the streak when banked hours reach this share of need.
-    static let recoveryShare  = 0.95
+    /// Share of unpaid debt carried into the next night.
+    static let carry          = 0.8
+    /// Extra share of outstanding debt cleared by a night that meets need.
+    static let onTargetPayoff = 0.5
+    /// Nights short by less than this still clear part of the debt, pro rata.
+    static let slackHours     = 0.5
+    /// A night counts toward the recovery streak when it is within this of need.
+    static let onTargetSlack  = 0.25
+    /// Steady state of a 1 h nightly shortfall: 1 / (1 − carry).
     static let targetDebt     = 5.0
     static let defaultNeed    = 7.5
     /// Nights under this are almost certainly tracking failures, not sleep.
     static let minValidHours  = 3.0
-    /// Quality factor never removes more than this fraction of a night.
-    static let minQualityFactor = 0.7
-
-    // MARK: - Weights
-
-    /// `weights[k]` is the weight of the night `k` nights before the selected one.
-    static let weights: [Double] = {
-        let first = weightTotal * lastNightShare
-        let restTotal = weightTotal - first
-        let n = windowNights - 1
-        let a = restTotal * (1 - decayRatio) / (1 - pow(decayRatio, Double(n)))
-        return [first] + (0..<n).map { a * pow(decayRatio, Double($0)) }
-    }()
+    /// Deep + REM this far under baseline is normal night-to-night variation.
+    static let deepRemDeadband = 0.15
+    /// Quality never removes more than 10 % of a night.
+    static let minQualityFactor = 0.9
+    /// Trend compares the balance now with the balance this many nights ago.
+    static let trendLookback  = 3
 
     // MARK: - Need
 
-    /// Baseline need: p75 of durations in the best-rested 14-night stretch
+    /// Baseline need: the median night in the best-rested 14-night stretch
     /// (highest mean score) of the supplied history, clamped 6.5–9 h.
     /// With fewer than 14 scored nights, falls back to p60 of whatever exists;
     /// with fewer than 5, to `defaultNeed`. Unlike a rolling mean, this does
@@ -157,12 +140,12 @@ enum SleepDebt {
             for start in 0...(scored.count - window) {
                 let slice = scored[start..<(start + window)]
                 let mean = slice.compactMap(\.score).reduce(0, +) / Double(window)
-                if best == nil || mean > best!.mean {
+                if mean > (best?.mean ?? -.infinity) {
                     best = (mean, slice.map(\.hours))
                 }
             }
             if let best {
-                return clampNeed(percentile(best.hours, 0.75))
+                return clampNeed(percentile(best.hours, 0.5))
             }
         }
         return clampNeed(percentile(valid.map(\.hours), 0.6))
@@ -176,20 +159,24 @@ enum SleepDebt {
         return Swift.min(0.5, 0.25 * (m - 45) / 60)
     }
 
-    /// Quality-adjusted hours. Efficiency under 85 % and deep+REM under the
-    /// personal baseline both shrink what a night is worth, bounded at 30 %.
+    /// Quality-adjusted hours. Deep + REM more than 15 % under the personal
+    /// baseline trims the night at half rate, by at most 10 %. Efficiency is
+    /// deliberately not used: time awake is already missing from `hours`.
     static func effectiveHours(_ n: SleepDebtNight, baselineDeepRem: Double?) -> Double {
-        var factor = 1.0
-        if let eff = n.efficiencyPercent, eff > 0 {
-            factor *= Swift.min(1, eff / 85)
-        }
-        if let dr = n.deepRemMinutes, let base = baselineDeepRem, base > 0 {
-            factor *= 1 - 0.5 * Swift.max(0, (base - dr) / base)
-        }
-        return n.hours * Swift.max(minQualityFactor, factor)
+        guard let dr = n.deepRemMinutes, let base = baselineDeepRem, base > 0 else { return n.hours }
+        let shortfall = Swift.max(0, (base - dr) / base - deepRemDeadband)
+        return n.hours * Swift.max(minQualityFactor, 1 - 0.5 * shortfall)
     }
 
     // MARK: - Compute
+
+    /// The balance after one more night. `delta` is need − banked hours
+    /// (positive = short, negative = surplus).
+    static func step(debt: Double, delta: Double) -> Double {
+        let nearness = 1 - Swift.min(1, Swift.max(0, delta / slackHours))
+        let keep = carry * (1 - onTargetPayoff * nearness)
+        return Swift.max(0, debt * keep + delta)
+    }
 
     /// - Parameters:
     ///   - nights: Up to 14 nights ending at the selected night. Order doesn't
@@ -208,70 +195,51 @@ enum SleepDebt {
         let cal = Calendar.current
         let refDay = cal.startOfDay(for: reference)
 
-        var ledger: [SleepDebtLedgerEntry] = []
-        var aged: [(age: Int, delta: Double)] = []
+        var byAge: [Int: SleepDebtNight] = [:]
         for n in valid {
             let age = cal.dateComponents([.day], from: cal.startOfDay(for: n.date), to: refDay).day ?? 0
-            guard age >= 0, age < windowNights else { continue }
-            let nightNeed = need + strainBonus(exerciseMinutes: n.exerciseMinutesPrevDay)
-            let banked = effectiveHours(n, baselineDeepRem: baselineDeepRem)
-            ledger.append(SleepDebtLedgerEntry(
-                date: cal.startOfDay(for: n.date), need: nightNeed, effectiveHours: banked,
-                hours: n.hours, weight: weights[age]
-            ))
-            aged.append((age, nightNeed - banked))
+            guard age >= 0, age < windowNights, byAge[age] == nil else { continue }
+            byAge[age] = n
         }
-        ledger.sort { $0.date < $1.date }
 
-        let streak = recoveryStreak(aged)
-        let ledgerDebt = weightedDebt(aged, need: need, streak: streak)
-        let current = ledgerDebt * recoveryFactor(streak)
-        let pastAged = aged.filter { $0.age >= 3 }.map { (age: $0.age - 3, delta: $0.delta) }
-        let pastStreak = recoveryStreak(pastAged)
-        let past = weightedDebt(pastAged, need: need, streak: pastStreak) * recoveryFactor(pastStreak)
+        var debt = 0.0
+        var debtByAge: [Int: Double] = [:]
+        var ledger: [SleepDebtLedgerEntry] = []
+        var streak = 0
+        for age in stride(from: byAge.keys.max() ?? 0, through: 0, by: -1) {
+            if let n = byAge[age] {
+                let nightNeed = need + strainBonus(exerciseMinutes: n.exerciseMinutesPrevDay)
+                let banked = effectiveHours(n, baselineDeepRem: baselineDeepRem)
+                debt = Swift.min(step(debt: debt, delta: nightNeed - banked), need * 2)
+                ledger.append(SleepDebtLedgerEntry(
+                    date: cal.startOfDay(for: n.date), need: nightNeed, effectiveHours: banked,
+                    hours: n.hours, debtAfter: debt
+                ))
+                streak = nightNeed - banked <= onTargetSlack ? streak + 1 : 0
+            } else {
+                // No data for this night: nothing added, nothing repaid.
+                debt *= carry
+                streak = 0
+            }
+            debtByAge[age] = debt
+        }
+
         let trend: SleepDebtSummary.Trend
-        switch current - past {
+        switch debt - (debtByAge[trendLookback] ?? 0) {
         case ..<(-0.5): trend = .improving
         case ...0.5:    trend = .steady
         default:        trend = .worsening
         }
 
         return SleepDebtSummary(
-            totalDebt: current,
+            totalDebt: debt,
             nightsCounted: ledger.count,
             avgHours: ledger.map(\.hours).reduce(0, +) / Double(Swift.max(ledger.count, 1)),
             need: need,
             trend: trend,
             ledger: ledger,
-            recoveryStreak: streak,
-            ledgerDebt: ledgerDebt
+            recoveryStreak: streak
         )
-    }
-
-    /// Consecutive nights from age 0 upward whose banked hours met the need
-    /// (delta ≤ need × (1 − recoveryShare)). A missing night breaks the streak.
-    static func recoveryStreak(_ nights: [(age: Int, delta: Double)]) -> Int {
-        let byAge = Dictionary(nights.map { ($0.age, $0.delta) }, uniquingKeysWith: { a, _ in a })
-        // Up to 5 % under need still counts as "on target".
-        let slack = defaultNeed * (1 - recoveryShare)
-        var streak = 0
-        while let delta = byAge[streak], delta <= slack { streak += 1 }
-        return streak
-    }
-
-    static func recoveryFactor(_ streak: Int) -> Double {
-        recoveryFactors[Swift.min(streak, recoveryFactors.count - 1)]
-    }
-
-    private static func weightedDebt(_ nights: [(age: Int, delta: Double)], need: Double, streak: Int = 0) -> Double {
-        var debt = 0.0
-        for n in nights where n.age < windowNights {
-            // Surplus on streak nights repays in full; elsewhere half-credit.
-            let credit = n.age < streak ? 1.0 : surplusCredit
-            let contribution = n.delta >= 0 ? n.delta : n.delta * credit
-            debt += contribution * weights[n.age]
-        }
-        return Swift.min(Swift.max(0, debt), need * 2)
     }
 
     // MARK: - Formatting

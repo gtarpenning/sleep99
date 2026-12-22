@@ -48,7 +48,8 @@ final class MockSleepStore: SleepLocalStore {
 final class UserDefaultsSleepStore: SleepLocalStore {
     // Bump this when the indicator schema changes (names, units, added/removed fields).
     // Old indicator cache is automatically cleared on next launch.
-    private static let currentSchemaVersion = 7
+    // 8: "Overnight Heart Rate" became a median.
+    private static let currentSchemaVersion = 8
     private let schemaVersionKey = "indicatorSchemaVersion"
 
     private let defaults = UserDefaults.standard
@@ -84,7 +85,6 @@ final class UserDefaultsSleepStore: SleepLocalStore {
     // MARK: - Scores
 
     func loadScores(from startDate: Date, to endDate: Date) async -> [SleepScoreTrendPoint] {
-        let formatter = iso8601Formatter()
         let start = startDate.startOfDay
         let end   = endDate.startOfDay
 
@@ -93,7 +93,7 @@ final class UserDefaultsSleepStore: SleepLocalStore {
         let recSub    = loadDoubleDict(forKey: "sleepSubScores_recovery")
 
         return overall.compactMap { key, score -> SleepScoreTrendPoint? in
-            guard let date = formatter.date(from: key),
+            guard let date = DayKey.date(from: key),
                   date >= start, date <= end
             else { return nil }
             return SleepScoreTrendPoint(
@@ -106,8 +106,7 @@ final class UserDefaultsSleepStore: SleepLocalStore {
     }
 
     func saveScore(_ score: Double, sleepScore: Double, recoveryScore: Double, for date: Date) async {
-        let formatter = iso8601Formatter()
-        let key = formatter.string(from: date.startOfDay)
+        let key = DayKey.string(for: date)
 
         saveValue(score,         forKey: key, inDictKey: "sleepScores")
         saveValue(sleepScore,    forKey: key, inDictKey: "sleepSubScores_sleep")
@@ -117,7 +116,7 @@ final class UserDefaultsSleepStore: SleepLocalStore {
     // MARK: - Activity Snapshots
 
     func loadActivitySnapshot(for date: Date) async -> DailyActivitySnapshot? {
-        let key = "activity_\(iso8601Formatter().string(from: date.startOfDay))"
+        let key = "activity_\(DayKey.string(for: date))"
         guard let data = defaults.data(forKey: key),
               let snapshot = try? decoder.decode(DailyActivitySnapshot.self, from: data)
         else { return nil }
@@ -125,7 +124,7 @@ final class UserDefaultsSleepStore: SleepLocalStore {
     }
 
     func saveActivitySnapshot(_ snapshot: DailyActivitySnapshot, for date: Date) async {
-        let key = "activity_\(iso8601Formatter().string(from: date.startOfDay))"
+        let key = "activity_\(DayKey.string(for: date))"
         guard let data = try? encoder.encode(snapshot) else { return }
         defaults.set(data, forKey: key)
     }
@@ -133,13 +132,7 @@ final class UserDefaultsSleepStore: SleepLocalStore {
     // MARK: - Helpers
 
     private func indicatorKey(for date: Date) -> String {
-        "indicators_\(iso8601Formatter().string(from: date.startOfDay))"
-    }
-
-    private func iso8601Formatter() -> ISO8601DateFormatter {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withFullDate]
-        return f
+        "indicators_\(DayKey.string(for: date))"
     }
 
     private func loadDoubleDict(forKey key: String) -> [String: Double] {

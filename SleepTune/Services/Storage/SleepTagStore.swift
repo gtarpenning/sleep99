@@ -7,7 +7,7 @@ final class SleepTagStore {
     /// All user-defined tags.
     var availableTags: [SleepTag] = []
 
-    /// Tags active for a given date, keyed by ISO8601 date string.
+    /// Tags active for a given date, by `DayKey`.
     private var activeTags: [String: Set<UUID>] = [:]
 
     private let tagsKey   = "sleepTags.available"
@@ -54,7 +54,7 @@ final class SleepTagStore {
     // MARK: - Persistence
 
     private func key(for date: Date) -> String {
-        ISO8601DateFormatter().string(from: Calendar.current.startOfDay(for: date))
+        DayKey.string(for: date)
     }
 
     private func save() {
@@ -74,7 +74,11 @@ final class SleepTagStore {
         }
         if let data = UserDefaults.standard.data(forKey: activeKey),
            let encoded = try? JSONDecoder().decode([String: [String]].self, from: data) {
-            activeTags = encoded.mapValues { Set($0.compactMap(UUID.init(uuidString:))) }
+            // Keys were full UTC timestamps before `DayKey`.
+            activeTags = Dictionary(
+                encoded.map { (DayKey.migrating($0.key), Set($0.value.compactMap(UUID.init(uuidString:)))) },
+                uniquingKeysWith: { $0.union($1) }
+            )
         }
     }
 }

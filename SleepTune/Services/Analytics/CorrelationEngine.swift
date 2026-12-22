@@ -4,32 +4,38 @@ import Foundation
 struct CorrelationFinding: Identifiable, Sendable, Hashable {
     enum Strength: String, Sendable { case weak, moderate, strong }
 
+    /// Which way in time the effect runs. Fixed per pair, never searched for.
+    enum Timing: String, Sendable {
+        /// A day's activity, or the night itself → that night's sleep.
+        case sameNight
+        /// A night's sleep → activity on the day that follows it.
+        case nextDay
+    }
+
     let x: TrendMetric
     let y: TrendMetric
-    /// Nights the driver leads the outcome by. 0 = same record (activity is the
-    /// previous day, sleep the night). Positive = activity from N nights earlier.
-    /// −1 = sleep metric tonight → activity metric the *next* day.
-    let lagNights: Int
+    let timing: Timing
     let r: Double
     let n: Int
     let pairs: [(Double, Double)]
 
-    var id: String { "\(x.rawValue)-\(y.rawValue)-\(lagNights)" }
+    var id: String { "\(x.rawValue)-\(y.rawValue)-\(timing.rawValue)" }
     var strength: Strength {
         let a = abs(r)
         return a >= 0.5 ? .strong : a >= 0.35 ? .moderate : .weak
     }
 
-    var isNextDay: Bool { lagNights < 0 }
-
-    /// "Higher HRV → more steps next day"
+    /// "Higher Steps → higher HRV that night", "Higher HRV → higher Steps next day"
     var headline: String {
         let dir = r > 0 ? "higher" : "lower"
-        return "Higher \(x.title) → \(dir) \(y.title)\(isNextDay ? " next day" : "")"
+        if x == .wakeLead { return "Waking further ahead of your alarm → \(dir) \(y.title)" }
+        let when = timing == .nextDay ? " next day" : x.isDailyActivity ? " that night" : ""
+        return "Higher \(x.title) → \(dir) \(y.title)\(when)"
     }
+    /// Whether more of the driver goes with a better outcome.
+    var isFavorable: Bool { (r > 0) != y.lowerIsBetter }
     var detail: String {
-        let lag = lagNights > 0 ? ", \(lagNights + 1) days later" : ""
-        return "r = \(r.formatted(.number.precision(.fractionLength(2)))) over \(n) nights\(lag)"
+        "r = \(r.formatted(.number.precision(.fractionLength(2)))) over \(n) nights"
     }
 
     static func == (a: Self, b: Self) -> Bool { a.id == b.id && a.r == b.r && a.n == b.n }
@@ -37,26 +43,29 @@ struct CorrelationFinding: Identifiable, Sendable, Hashable {
 }
 
 /// Curated pairwise correlations. Spearman on nights where both values exist.
-/// Only a fixed list of pairs is tested to keep multiple-comparison noise down.
+/// Only a fixed list of pairs is tested, each at the one timing that makes
+/// sense for it, to keep multiple-comparison noise down.
 enum CorrelationEngine {
     static let minNights = 20
     static let minAbsR = 0.25
-    static let lags = [0, 1, 2]
 
-    /// (driver, outcome). Activity drivers are the previous day; sleep drivers
-    /// the night itself.
-    static let pairs: [(TrendMetric, TrendMetric)] = [
-        // Day → night
+    /// (driver, outcome) → how that night's sleep turned out. Activity drivers
+    /// are from the day leading into the night; sleep drivers the night itself.
+    static let sameNightPairs: [(TrendMetric, TrendMetric)] = [
+        // Day → that night
         (.steps, .score), (.steps, .hrv), (.steps, .deep), (.steps, .sleepingHR),
+        (.flights, .score), (.flights, .hrv), (.flights, .deep), (.flights, .sleepingHR),
         (.exercise, .score), (.exercise, .deep), (.exercise, .hrv), (.exercise, .sleepingHR),
         (.peakHR, .score), (.peakHR, .sleepingHR), (.peakHR, .hrv), (.peakHR, .deep),
         (.vo2Max, .sleepingHR), (.vo2Max, .hrv),
-        // Night → night
+        (.exercise, .sleepStress), (.peakHR, .sleepStress),
+        // Within the night
         (.duration, .score), (.hrv, .score), (.sleepingHR, .score), (.respiratoryRate, .sleepingHR),
         (.hrv, .sleepingHR), (.deep, .hrv),
+        (.wakeLead, .score),
     ]
 
-    /// (sleep driver, next-day activity outcome). Evaluated at lag −1 only.
+    /// (sleep driver, activity outcome on the following day).
     static let nextDayPairs: [(TrendMetric, TrendMetric)] = [
         (.score, .steps), (.score, .exercise), (.score, .peakHR),
         (.hrv, .steps), (.hrv, .exercise), (.hrv, .peakHR),
@@ -66,44 +75,26 @@ enum CorrelationEngine {
 
     static func compute(nights: [NightSummary]) -> [CorrelationFinding] {
         let sorted = nights.sorted { $0.night < $1.night }
-        var out: [CorrelationFinding] = []
-        for (x, y) in pairs {
-            var best: CorrelationFinding?
-            for lag in (x.isActivity ? lags : [0]) {
-                guard let f = finding(x: x, y: y, lag: lag, nights: sorted) else { continue }
-                if best == nil || abs(f.r) > abs(best!.r) { best = f }
-            }
-            if let best, abs(best.r) >= minAbsR { out.append(best) }
-        }
-        for (x, y) in nextDayPairs {
-            if let f = finding(x: x, y: y, lag: -1, nights: sorted), abs(f.r) >= minAbsR { out.append(f) }
-        }
-        return out.sorted { abs($0.r) > abs($1.r) }
+        let found = sameNightPairs.compactMap { finding(x: $0.0, y: $0.1, timing: .sameNight, nights: sorted) }
+            + nextDayPairs.compactMap { finding(x: $0.0, y: $0.1, timing: .nextDay, nights: sorted) }
+        return found.filter { abs($0.r) >= minAbsR }.sorted { abs($0.r) > abs($1.r) }
     }
 
-    static func finding(x: TrendMetric, y: TrendMetric, lag: Int, nights: [NightSummary]) -> CorrelationFinding? {
-        let byKey = Dictionary(nights.map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
-        let cal = Calendar.current
+    static func finding(
+        x: TrendMetric, y: TrendMetric, timing: CorrelationFinding.Timing, nights: [NightSummary]
+    ) -> CorrelationFinding? {
+        let byKey = NightSummary.byKey(nights)
         var pairs: [(Double, Double)] = []
-        for n in nights {
-            // lag ≥ 0: outcome is this night, driver is `lag` nights earlier.
-            // lag < 0: driver is this night, outcome lives on the record |lag| nights later
-            //          (activity fields describe the day before that later night).
-            let xNight: NightSummary?, yNight: NightSummary?
-            if lag == 0 { xNight = n; yNight = n }
-            else if lag > 0 {
-                guard let d = cal.date(byAdding: .day, value: -lag, to: n.night) else { continue }
-                xNight = byKey[NightSummary.key(for: d)]; yNight = n
-            } else {
-                guard let d = cal.date(byAdding: .day, value: -lag, to: n.night) else { continue }
-                xNight = n; yNight = byKey[NightSummary.key(for: d)]
-            }
-            guard let xNight, let yNight, let xv = x.value(from: xNight), let yv = y.value(from: yNight) else { continue }
+        for night in nights {
+            // A record holds the activity of the day *before* its night, so the
+            // day after a night lives on the following record.
+            guard let outcome = timing == .sameNight ? night : byKey[night.followingKey()],
+                  let xv = x.value(from: night), let yv = y.value(from: outcome) else { continue }
             pairs.append((xv, yv))
         }
         guard pairs.count >= minNights,
               let r = TrendMath.spearman(pairs.map(\.0), pairs.map(\.1), minPairs: minNights) else { return nil }
-        return CorrelationFinding(x: x, y: y, lagNights: lag, r: r, n: pairs.count, pairs: pairs)
+        return CorrelationFinding(x: x, y: y, timing: timing, r: r, n: pairs.count, pairs: pairs)
     }
 
     /// Long-horizon fitness sentence: VO₂ max vs sleeping HR slopes over up to 90 nights.

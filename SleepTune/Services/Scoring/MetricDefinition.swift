@@ -44,7 +44,7 @@ enum MetricRegistry {
               weight: 0.05, lowerIsBetter: true,
               hint: "0 = perfect · each long waking hurts"),
 
-        // Average HR during sleep scores in BOTH categories (see recovery entry below).
+        // Median HR during sleep scores in BOTH categories (see recovery entry below).
         // Physiologically it reflects sleep quality (arousal, stress) AND cardiovascular recovery.
         .init(name: "Overnight Heart Rate",
               category: .sleepArchitecture,
@@ -129,7 +129,7 @@ enum MetricRegistry {
 
         // Weight 0 = tracked for history / display but excluded from score
 
-        // Average HR during sleep — light scoring signal (~9% of recovery after normalisation)
+        // Median HR during sleep — light scoring signal (~9% of recovery after normalisation)
         // and drives the ambient colour on the hero view.
         .init(name: "Overnight Heart Rate",
               category: .recovery,
@@ -152,6 +152,12 @@ enum MetricRegistry {
     ]
 
     // MARK: - Lookups
+
+    /// Name shown to the user. Sleeping HR is a median but keeps its original
+    /// storage key, so existing history and baselines still line up.
+    static func displayName(for name: String) -> String {
+        name == "Overnight Heart Rate" ? "Median HR" : name
+    }
 
     static func definition(for name: String) -> MetricDefinition? {
         all.first { $0.name == name }

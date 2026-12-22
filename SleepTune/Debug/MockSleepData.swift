@@ -224,8 +224,8 @@ enum MockSleepData {
                        range: 40...70),
 
         SleepIndicator(name: "Overnight Heart Rate",
-                       detail: "Average HR during sleep",
-                       value: 54,              // avg from HR signal (weight-0, tracked only)
+                       detail: "Median HR during sleep",
+                       value: 54,              // from HR signal (weight-0, tracked only)
                        unit: "bpm", category: .recovery, source: .appleWatch,
                        range: 45...75),
 
@@ -252,6 +252,13 @@ enum MockSleepData {
                        value: 97,
                        unit: "%", category: .recovery, source: .appleWatch,
                        range: 90...100),
+
+        // Derived the same way HealthKitClient does, from the HR and HRV above.
+        SleepIndicator(name: "Sleep Stress",
+                       detail: "Composite of overnight HR + HRV · lower is better",
+                       value: SleepStress.compute(hr: 54, hrv: 50) ?? 0,
+                       unit: "score", category: .recovery, source: .appleWatch,
+                       range: 0...100),
     ]
 
     // MARK: - Monthly stats (30-day personal baselines)
@@ -327,6 +334,10 @@ enum MockSleepData {
                 MetricImpact(metricName: "REM Sleep",        unit: "min",    taggedAvg: 68,   baselineAvg: 108,  lowerIsBetter: false),
                 MetricImpact(metricName: "Sleep Efficiency", unit: "%",      taggedAvg: 79,   baselineAvg: 88,   lowerIsBetter: false),
                 MetricImpact(metricName: "Respiratory Rate", unit: "br/min", taggedAvg: 15.8, baselineAvg: 13.8, lowerIsBetter: true),
+            ],
+            nextDayImpacts: [
+                MetricImpact(metricName: "Exercise",         unit: "min",    taggedAvg: 14,    baselineAvg: 38,    lowerIsBetter: false),
+                MetricImpact(metricName: "Steps",            unit: "steps",  taggedAvg: 5_900, baselineAvg: 8_300, lowerIsBetter: false),
             ]
         )
 
@@ -410,6 +421,9 @@ enum MockSleepData {
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())
         var rng = SeededRandom(seed: 42)
+        // Separate streams so later additions don't shift the rest of the mock history.
+        var wakeRng = SeededRandom(seed: 7)
+        var flightsRng = SeededRandom(seed: 11)
         return (1...count).compactMap { offset -> NightSummary? in
             guard let night = cal.date(byAdding: .day, value: -offset, to: today) else { return nil }
             let weekend = DayType.classify(wakeDate: night) == .weekend
@@ -426,6 +440,12 @@ enum MockSleepData {
             let steps = weekend ? 6000 + rng.gaussian() * 2500 : 9000 + rng.gaussian() * 3000
             let exercise = Swift.max(0, (weekend ? 25 : 45) + rng.gaussian() * 25)
             let bedtime = (weekend ? 11.5 : 10.8) + rng.gaussian() * 0.5
+            // Weekdays: a 6:45 alarm, beaten by 10–50 min about a third of the
+            // time. Weekends: no alarm, wake times spread over the morning.
+            let beatAlarm = wakeRng.next() < 0.35
+            let wakeMinute = weekend
+                ? 8 * 60 + wakeRng.gaussian() * 45
+                : 6 * 60 + 45 + (beatAlarm ? -(10 + wakeRng.next() * 40) : wakeRng.next() * 3)
             var s = NightSummary(
                 night: night,
                 score: score.rounded(),
@@ -453,11 +473,12 @@ enum MockSleepData {
                 peakHR: 120 + exercise * 0.8 + rng.gaussian() * 8,
                 vo2Max: 42 + 5 * fitness + rng.gaussian() * 0.4,
                 sleepStart: cal.date(byAdding: .hour, value: -Int(24 - bedtime + 12), to: night),
-                sleepEnd: cal.date(byAdding: .hour, value: 7, to: night),
+                sleepEnd: cal.date(byAdding: .second, value: Int(wakeMinute * 60), to: night),
                 dayType: weekend ? .weekend : .weekday,
                 alcoholFlag: nil
             )
             s.metrics["Sleep Stress"] = Swift.max(0, Swift.min(100, 30 + (hr - 55) * 3 - (hrv - 40)))
+            s.metrics[NightSummary.flightsKey] = Swift.max(0, (9 + flightsRng.gaussian() * 5).rounded())
             return s
         }
     }

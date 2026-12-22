@@ -2,6 +2,8 @@ import SwiftUI
 
 struct AppRootView: View {
     @Environment(AppContainer.self) private var container
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var wasInBackground = false
 
     var body: some View {
         TabView {
@@ -23,6 +25,17 @@ struct AppRootView: View {
         }
         .tint(DS.purple)
         .colorScheme(.dark)
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .background:
+                wasInBackground = true
+            case .active where wasInBackground:
+                wasInBackground = false
+                Task { await container.dashboardViewModel.refreshAfterBackground() }
+            default:
+                break
+            }
+        }
     }
 
     private func syncCurrentUserScore() {
@@ -35,7 +48,7 @@ struct AppRootView: View {
         guard selectedDay == today else { return }
 
         let totalMinutes = dash.indicators.first(where: { $0.name == "Sleep Duration" })
-            .map { Int($0.value * 60) } ?? 0
+            .map { DurationText.minutes($0.value) } ?? 0
         let avgHR  = dash.indicators.first(where: { $0.name == "Overnight Heart Rate" }).map { Int($0.value.rounded()) }
         let avgHRV = dash.indicators.first(where: { $0.name == "HRV" }).map { Int($0.value.rounded()) }
         container.familyFeedViewModel.currentUserScore = DailySleepScore(

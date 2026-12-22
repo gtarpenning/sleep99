@@ -77,3 +77,13 @@ final class AlcoholHeuristicTests: XCTestCase {
         XCTAssertLessThan(weekdayHits, 6)   // few false "likely" on weekdays
     }
 }
+
+extension AlcoholHeuristicTests {
+    func testTimeToLowestHRIsReadAsAShareOfTheNight() throws {
+        let night = NightSummary(night: Date(), score: 70, sleepScore: 70, recoveryScore: 70,
+                                 metrics: ["Overnight Heart Rate": 60, "Sleep Duration": 8, "Time to Lowest HR": 0.75],
+                                 dayType: .weekday)
+        let input = try XCTUnwrap(AlcoholHeuristic.night(from: night))
+        XCTAssertEqual(try XCTUnwrap(input.minutesToLowestHR), 360, accuracy: 0.001)
+    }
+}

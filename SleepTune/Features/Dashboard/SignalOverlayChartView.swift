@@ -24,13 +24,13 @@ struct SignalOverlayChartView: View {
                     segmentMarks(seg: seg, title: s.title, range: range)
                 }
 
-                // Dotted per-series average line with a trailing value label.
-                let avg = s.points.map(\.value).reduce(0, +) / Double(Swift.max(s.points.count, 1))
-                RuleMark(y: .value("Average", Self.normalise(avg, in: range)))
+                // Dotted per-series typical-value line with a trailing label.
+                let typical = Self.typicalValue(of: s)
+                RuleMark(y: .value("Typical", Self.normalise(typical, in: range)))
                     .foregroundStyle(signalColor(for: s.title).opacity(0.45))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
                     .annotation(position: .trailing, alignment: .leading, spacing: 2) {
-                        Text(Self.formatted(avg, unit: s.unit))
+                        Text(Self.formatted(typical, unit: s.unit))
                             .font(.system(size: 8, weight: .medium, design: .rounded))
                             .foregroundStyle(signalColor(for: s.title).opacity(0.7))
                     }
@@ -86,7 +86,8 @@ struct SignalOverlayChartView: View {
                     .gesture(
                         DragGesture(minimumDistance: 0)
                             .onChanged { value in
-                                let frame = geometry[proxy.plotAreaFrame]
+                                guard let plotFrame = proxy.plotFrame else { return }
+                                let frame = geometry[plotFrame]
                                 let xPosition = value.location.x - frame.origin.x
                                 guard xPosition >= 0, xPosition <= frame.width else { return }
                                 if let date: Date = proxy.value(atX: xPosition) {
@@ -99,6 +100,14 @@ struct SignalOverlayChartView: View {
                     )
             }
         }
+    }
+
+    /// Median for heart rate, matching the scored metric so brief spikes don't
+    /// lift the line; the mean for everything else.
+    static func typicalValue(of s: SleepChartSeries) -> Double {
+        let values = s.points.map(\.value)
+        if s.title == "Heart Rate" { return TrendMath.median(values) ?? 0 }
+        return values.reduce(0, +) / Double(Swift.max(values.count, 1))
     }
 
     // MARK: - Normalisation
@@ -138,7 +147,9 @@ struct SignalOverlayChartView: View {
     /// Trailing Y-axis labels in the units of the first visible series.
     private func yAxisLabels(ranges: [String: ClosedRange<Double>]) -> [(position: Double, label: String)] {
         guard let first = series.first, let range = ranges[first.title] else { return [] }
-        return [0.08, 0.5, 0.92].map { p in
+        let typical = Self.normalise(Self.typicalValue(of: first), in: range)
+        // Leave room for the typical-value label, which sits in the same column.
+        return [0.08, 0.5, 0.92].filter { abs($0 - typical) > 0.08 }.map { p in
             let raw = range.lowerBound + p * (range.upperBound - range.lowerBound)
             return (p, Self.formatted(raw, unit: first.unit))
         }

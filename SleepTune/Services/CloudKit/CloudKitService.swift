@@ -188,7 +188,11 @@ actor CloudKitService {
     /// itself is reset, and they'll re-link automatically when a new share is created.
     func resetZoneShare() async throws {
         let shareRecordID = CKRecord.ID(recordName: zoneShareRecordName, zoneID: zone.zoneID)
-        try? await privateDB.deleteRecord(withID: shareRecordID)
+        do {
+            _ = try await privateDB.deleteRecord(withID: shareRecordID)
+        } catch let error as CKError where [.unknownItem, .zoneNotFound].contains(error.code) {
+            // Nothing was shared yet, so there is nothing to reset.
+        }
     }
 
     // MARK: - Publish only (background sync, no share)
@@ -226,7 +230,7 @@ actor CloudKitService {
         record["primarySource"]     = summary.primarySource.rawValue
         if let avgHR  { record["avgHR"]  = avgHR }
         if let avgHRV { record["avgHRV"] = avgHRV }
-        try await privateDB.save(record)
+        _ = try await privateDB.save(record)
     }
 
     // MARK: - Fetch group data
@@ -297,7 +301,7 @@ actor CloudKitService {
     private func createZoneIfNeeded() async throws {
         let zones = try await privateDB.allRecordZones()
         guard !zones.contains(where: { $0.zoneID.zoneName == zone.zoneID.zoneName }) else { return }
-        try await privateDB.save(zone)
+        _ = try await privateDB.save(zone)
     }
 }
 
