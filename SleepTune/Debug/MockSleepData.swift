@@ -413,6 +413,27 @@ enum MockSleepData {
 
     // MARK: - Body
 
+    /// Days at a desk with a few walks, a slower heart at night, and a fast one on some evenings.
+    static func wakingHeart(for first: Date, through last: Date) -> WakingHeart {
+        let calendar = Calendar.current
+        let start = calendar.date(byAdding: .day, value: -(WakingHeart.historyDays + 1), to: first.startOfDay) ?? first
+        let days = (calendar.dateComponents([.day], from: start, to: last.startOfDay).day ?? 0) + 1
+        var slices: [WakingSlice] = [], asleep: [DateInterval] = []
+        for offset in 0..<days {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: start) else { continue }
+            let number = Int(day.timeIntervalSinceReferenceDate / 86_400)
+            var rng = SeededRandom(seed: UInt64(max(number, 1)))
+            let rise = 45 - Double(number % 400) / 40, evening = number.isMultiple(of: 5) ? 13.0 : 0
+            asleep.append(DateInterval(start: day, duration: 7 * 3600))
+            for slice in stride(from: 7.0, to: 24, by: 1.0 / 12) {
+                let steps = rng.next() < 0.25 ? 110 * rng.next() : 0
+                let rate = 62 - 5 * cos((slice - 4) / 12 * .pi) + rise * steps / 100 + (slice >= 18 ? evening : 0) + rng.gaussian() * 4
+                slices.append(WakingSlice(start: day + slice * 3600, heartRate: rate, stepsPerMinute: steps))
+            }
+        }
+        return WakingHeart(slices: slices.filter { $0.start < min(Date(), last.startOfDay + 14 * 3600) }, asleep: asleep, workouts: [])
+    }
+
     static let restingHeartRates: [String: Double] = {
         var rng = SeededRandom(seed: 5)
         return Dictionary((0..<430).compactMap { offset in

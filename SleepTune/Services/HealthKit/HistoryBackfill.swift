@@ -23,6 +23,7 @@ final class HistoryBackfill {
     nonisolated static let medianCursorKey = "backfill.medianHRTopUpCursor"
     nonisolated static let workoutTopUpKey = "backfill.workoutTopUpDone"
     nonisolated static let hrvTopUpKey = "backfill.overnightHRVTopUpDone"
+    nonisolated static let eveningTopUpKey = "backfill.eveningTopUpDone"
     nonisolated static let rescoreKey = "backfill.stressRescoreDone"
     static let wakeTopUpNights = 120
     static let maxNights   = 365
@@ -50,7 +51,7 @@ final class HistoryBackfill {
 
     /// Starts (or resumes) the backfill if it hasn't completed. Safe to call repeatedly.
     func startIfNeeded() {
-        let topUps = [Self.wakeTopUpKey, Self.medianTopUpKey, Self.workoutTopUpKey, Self.hrvTopUpKey, Self.rescoreKey]
+        let topUps = [Self.wakeTopUpKey, Self.medianTopUpKey, Self.workoutTopUpKey, Self.hrvTopUpKey, Self.eveningTopUpKey, Self.rescoreKey]
         let isPending = !isComplete || !topUps.allSatisfy(defaults.bool(forKey:))
         guard task == nil, isPending else { return }
         task = Task {
@@ -60,6 +61,7 @@ final class HistoryBackfill {
             await topUpMedians()
             await topUpOvernightHRV()
             await rescore()
+            await topUpEvenings()
             // A cancelled run was replaced by `rebuild`; `task` is the new one.
             if !Task.isCancelled { task = nil }
         }
@@ -130,6 +132,15 @@ final class HistoryBackfill {
         defaults.set(true, forKey: Self.hrvTopUpKey)
     }
 
+    /// One-time pass that adds the evening heart rate, which is not part of a score.
+    private func topUpEvenings() async {
+        guard isComplete, !defaults.bool(forKey: Self.eveningTopUpKey), !Task.isCancelled,
+              await healthKitClient.authorizationState() == .authorized else { return }
+        do { try await EveningHistory.fill(store, client: healthKitClient) } catch { return }
+        guard !Task.isCancelled else { return }
+        defaults.set(true, forKey: Self.eveningTopUpKey)
+    }
+
     /// One-time pass over nights saved before workout times were kept: notes when
     /// the last workout of the day before ended.
     private func topUpWorkouts() async {
@@ -191,6 +202,7 @@ final class HistoryBackfill {
         defaults.set(false, forKey: Self.completeKey)
         defaults.set(0, forKey: Self.cursorKey)
         defaults.set(false, forKey: Self.rescoreKey)
+        defaults.set(false, forKey: Self.eveningTopUpKey)
         // Everything from here on is written with its median already.
         defaults.set(true, forKey: Self.medianTopUpKey)
         defaults.removeObject(forKey: Self.medianCursorKey)

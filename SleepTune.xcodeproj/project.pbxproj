@@ -249,6 +249,15 @@
 		AAAA0395000000000000A395 /* OvernightHRVTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0395000000000000B395 /* OvernightHRVTests.swift */; };
 		AAAA0396000000000000A396 /* ShuffleTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0396000000000000B396 /* ShuffleTest.swift */; };
 		AAAA0397000000000000A397 /* OvernightHRVImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0397000000000000B397 /* OvernightHRVImportTests.swift */; };
+		AAAA0398000000000000A398 /* EveningHeart.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0398000000000000B398 /* EveningHeart.swift */; };
+		AAAA0399000000000000A399 /* EveningOutlook.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0399000000000000B399 /* EveningOutlook.swift */; };
+		AAAA039B000000000000A39B /* WakingHeart.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB039B000000000000B39B /* WakingHeart.swift */; };
+		AAAA039C000000000000A39C /* EveningHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB039C000000000000B39C /* EveningHistory.swift */; };
+		AAAA039D000000000000A39D /* WakingHeartModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB039D000000000000B39D /* WakingHeartModel.swift */; };
+		AAAA039F000000000000A39F /* WakingSlice.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB039F000000000000B39F /* WakingSlice.swift */; };
+		AAAA03A0000000000000A3A0 /* EveningOutlookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03A0000000000000B3A0 /* EveningOutlookTests.swift */; };
+		AAAA03A2000000000000A3A2 /* EveningHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03A2000000000000B3A2 /* EveningHistoryTests.swift */; };
+		AAAA03A3000000000000A3A3 /* WakingHeartTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03A3000000000000B3A3 /* WakingHeartTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -532,6 +541,15 @@
 		BBBB0395000000000000B395 /* OvernightHRVTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OvernightHRVTests.swift; sourceTree = "<group>"; };
 		BBBB0396000000000000B396 /* ShuffleTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShuffleTest.swift; sourceTree = "<group>"; };
 		BBBB0397000000000000B397 /* OvernightHRVImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OvernightHRVImportTests.swift; sourceTree = "<group>"; };
+		BBBB0398000000000000B398 /* EveningHeart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EveningHeart.swift; sourceTree = "<group>"; };
+		BBBB0399000000000000B399 /* EveningOutlook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EveningOutlook.swift; sourceTree = "<group>"; };
+		BBBB039B000000000000B39B /* WakingHeart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakingHeart.swift; sourceTree = "<group>"; };
+		BBBB039C000000000000B39C /* EveningHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EveningHistory.swift; sourceTree = "<group>"; };
+		BBBB039D000000000000B39D /* WakingHeartModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakingHeartModel.swift; sourceTree = "<group>"; };
+		BBBB039F000000000000B39F /* WakingSlice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakingSlice.swift; sourceTree = "<group>"; };
+		BBBB03A0000000000000B3A0 /* EveningOutlookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EveningOutlookTests.swift; sourceTree = "<group>"; };
+		BBBB03A2000000000000B3A2 /* EveningHistoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EveningHistoryTests.swift; sourceTree = "<group>"; };
+		BBBB03A3000000000000B3A3 /* WakingHeartTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakingHeartTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -559,6 +577,12 @@
 		A11A1A1A1A1A1A1A1A1A1A1A /* Analytics */ = {
 			isa = PBXGroup;
 			children = (
+				BBBB039F000000000000B39F /* WakingSlice.swift */,
+				BBBB039D000000000000B39D /* WakingHeartModel.swift */,
+				BBBB039C000000000000B39C /* EveningHistory.swift */,
+				BBBB039B000000000000B39B /* WakingHeart.swift */,
+				BBBB0399000000000000B399 /* EveningOutlook.swift */,
+				BBBB0398000000000000B398 /* EveningHeart.swift */,
 				BBBB0396000000000000B396 /* ShuffleTest.swift */,
 				BBBB038E000000000000B38E /* WorkoutReadiness.swift */,
 				BBBB038D000000000000B38D /* SleepRegularity.swift */,
@@ -842,6 +866,9 @@
 		CD291F50BE4CB28EF8E5E9D9 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				BBBB03A3000000000000B3A3 /* WakingHeartTests.swift */,
+				BBBB03A2000000000000B3A2 /* EveningHistoryTests.swift */,
+				BBBB03A0000000000000B3A0 /* EveningOutlookTests.swift */,
 				BBBB0397000000000000B397 /* OvernightHRVImportTests.swift */,
 				BBBB0395000000000000B395 /* OvernightHRVTests.swift */,
 				BBBB0394000000000000B394 /* NightFixture.swift */,
@@ -1217,6 +1244,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AAAA03A3000000000000A3A3 /* WakingHeartTests.swift in Sources */,
+				AAAA03A2000000000000A3A2 /* EveningHistoryTests.swift in Sources */,
+				AAAA03A0000000000000A3A0 /* EveningOutlookTests.swift in Sources */,
 				AAAA0397000000000000A397 /* OvernightHRVImportTests.swift in Sources */,
 				AAAA0395000000000000A395 /* OvernightHRVTests.swift in Sources */,
 				AAAA0394000000000000A394 /* NightFixture.swift in Sources */,
@@ -1259,6 +1289,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AAAA039F000000000000A39F /* WakingSlice.swift in Sources */,
+				AAAA039D000000000000A39D /* WakingHeartModel.swift in Sources */,
+				AAAA039C000000000000A39C /* EveningHistory.swift in Sources */,
+				AAAA039B000000000000A39B /* WakingHeart.swift in Sources */,
+				AAAA0399000000000000A399 /* EveningOutlook.swift in Sources */,
+				AAAA0398000000000000A398 /* EveningHeart.swift in Sources */,
 				AAAA0396000000000000A396 /* ShuffleTest.swift in Sources */,
 				AAAA0391000000000000A391 /* OvernightHRV.swift in Sources */,
 				AAAA0390000000000000A390 /* HRVSteadiness.swift in Sources */,
