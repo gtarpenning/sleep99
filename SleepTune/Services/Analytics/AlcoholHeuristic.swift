@@ -108,7 +108,7 @@ enum AlcoholHeuristic {
 
     /// Baseline from weekday nights (falls back to all nights), excluding nights
     /// already flagged as alcohol so the reference doesn't drift upward.
-    static func baseline(from history: [NightSummary]) -> Baseline? {
+    static func baseline(from history: [NightSummary], hrvKey: String = HRVMeasure.spotChecks) -> Baseline? {
         let clean = history.filter { $0.alcoholFlag != true && ($0.avgHR ?? 0) > 0 }
         var pool = clean.filter { $0.dayType == .weekday }
         if pool.count < minBaselineNights { pool = clean }
@@ -116,7 +116,7 @@ enum AlcoholHeuristic {
         func mean(_ xs: [Double]) -> Double? { xs.isEmpty ? nil : xs.reduce(0, +) / Double(xs.count) }
         return Baseline(
             avgHR: mean(pool.compactMap(\.avgHR)) ?? 0,
-            hrv: mean(pool.compactMap(\.hrv)),
+            hrv: mean(pool.compactMap { $0.metrics[hrvKey] }),
             deepMinutes: mean(pool.compactMap(\.deepMinutes)),
             minutesToLowestHR: mean(pool.compactMap {
                 minutesToLowestHR(fraction: $0.metrics["Time to Lowest HR"], hours: $0.durationHours)
@@ -140,10 +140,10 @@ enum AlcoholHeuristic {
         )
     }
 
-    static func night(from indicators: [SleepIndicator]) -> Night? {
+    static func night(from indicators: [SleepIndicator], hrvKey: String = HRVMeasure.spotChecks) -> Night? {
         func v(_ name: String) -> Double? { indicators.first(where: { $0.name == name })?.value }
         guard let hr = v("Overnight Heart Rate"), hr > 0 else { return nil }
-        return Night(avgHR: hr, hrv: v("HRV"), deepMinutes: v("Deep Sleep"),
+        return Night(avgHR: hr, hrv: v(hrvKey), deepMinutes: v("Deep Sleep"),
                      minutesToLowestHR: minutesToLowestHR(fraction: v("Time to Lowest HR"), hours: v("Sleep Duration")))
     }
 }

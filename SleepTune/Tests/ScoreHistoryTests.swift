@@ -15,7 +15,7 @@ final class ScoreHistoryTests: XCTestCase {
             let past = NightBaseline.past(of: nights[index].night, in: nights)
             XCTAssertLessThanOrEqual(past.count, 30)
             let expected = engine.scores(
-                values: nights[index].metrics,
+                values: HRVMeasure.scored(nights[index].metrics, past: past),
                 targets: NightBaseline.targets(NightBaseline.stats(of: past), weekdayOnly: ScoringBaselineSetting.weekdayOnly))
             XCTAssertEqual(stored[index].score, expected.overall)
             XCTAssertEqual(stored[index].recoveryScore, expected.recovery, accuracy: 0.02)

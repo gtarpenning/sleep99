@@ -130,7 +130,7 @@ final class TrendsViewModel {
         switch m {
         case .score: return 3
         case .sleepingHR, .peakHR: return 1.5
-        case .hrv: return 3
+        case .hrv, .overnightHRV: return 3
         case .respiratoryRate: return 0.4
         case .duration: return 0.25
         case .deep, .rem, .exercise: return 8

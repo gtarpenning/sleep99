@@ -11,6 +11,7 @@ struct InsightsView: View {
     }
 
     let viewModel: InsightsViewModel
+    let bodyModel: BodyViewModel
     let savedNights: Int
     let backfill: HistoryBackfill.State
 
@@ -19,6 +20,10 @@ struct InsightsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     BeforeLastNightView(viewModel: viewModel)
+                    if bodyModel.hasLoaded {
+                        BodyGroupView(findings: bodyModel.findings)
+                            .padding(.horizontal, 20)
+                    }
                     if viewModel.hasLoaded {
                         InsightListView(report: viewModel.report)
                             .padding(.horizontal, 20)
@@ -32,12 +37,16 @@ struct InsightsView: View {
             .navigationDestination(for: InsightBehaviour.self) { behaviour in
                 InsightDetailView(report: viewModel.report, behaviour: behaviour)
             }
+            .navigationDestination(for: BodyRoute.self) { route in
+                BodyDestinationView(route: route, findings: bodyModel.findings)
+            }
             .navigationDestination(for: AutoTag.self) { tag in
                 AutoTagDetailView(viewModel: viewModel, tag: tag)
             }
         }
         .task(id: Trigger(inputs: viewModel.inputs, savedNights: savedNights, backfill: backfill)) {
             await viewModel.refresh()
+            await bodyModel.refresh()
         }
     }
 }

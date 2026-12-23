@@ -27,13 +27,14 @@ extension InsightNight {
     /// Reads stored nights, oldest first. Nights without any sleep are left out.
     static func history(from summaries: [NightSummary]) -> [InsightNight] {
         let byKey = NightSummary.byKey(summaries)
+        let hrv = HRVMeasure.key(across: summaries)
         let nights = summaries
             .filter { ($0.durationHours ?? 0) > 0 }
             .sorted { $0.night < $1.night }
             .map { night in
                 var values: [InsightMetric: Double] = [:]
                 values[.sleepingHR] = night.avgHR.flatMap { $0 > 0 ? $0 : nil }
-                values[.hrv] = night.hrv.flatMap { $0 > 0 ? $0 : nil }
+                values[.hrv] = night.metrics[hrv].flatMap { $0 > 0 ? $0 : nil }
                 values[.duration] = night.durationHours.map { $0 * 60 }
                 values[.deep] = night.deepMinutes
                 values[.efficiency] = night.efficiencyPercent

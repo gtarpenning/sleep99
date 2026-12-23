@@ -26,10 +26,10 @@ final class DashboardViewModel {
     /// The selected night's wake read against the inferred alarm; nil when no
     /// regular alarm shows up in recent wake times.
     var wakeTiming: WakeTiming.Result?
-    /// Alcohol heuristic for the selected night; nil when nothing fired.
-    var alcoholResult: AlcoholHeuristic.Result?
-    /// The user's confirmation for the selected night, if any.
-    var alcoholConfirmed: Bool?
+    /// What the selected night looks like to the drinks check, unless the user said there were none.
+    private(set) var alcoholVerdict = AlcoholHeuristic.Verdict.none
+    /// Set when several signals were off at once in the selected night.
+    private(set) var offNight: OffNight?
     /// Goes up whenever a night is written to the store, so other tabs can follow.
     private(set) var savedNights = 0
 
@@ -37,6 +37,23 @@ final class DashboardViewModel {
     var home: HomeNight {
         HomeNight(date: selectedDate, summary: summary, indicators: indicators, targets: targets, past: pastNights,
                   activity: activitySnapshot, asleep: sleepInterval)
+    }
+
+    /// Asks what happened, when something did.
+    var callout: NightCallout? {
+        guard alcoholVerdict == .likely || offNight != nil else { return nil }
+        let night = home
+        return NightCallout(verdict: alcoholVerdict, offNight: offNight, readings: night.sleep.readings + night.recovery.readings)
+    }
+
+    /// The start and end of the selected night's HRV, from watches that record it all night.
+    var hrvHalves: HRVHalves? { HRVHalves(values: metricValues, past: pastNights) }
+
+    /// The selected night's HRV, of the kind the Sleep tab shows.
+    var shownHRV: Double? { HRVMeasure.value(in: metricValues, past: pastNights) }
+
+    private var metricValues: [String: Double] {
+        Dictionary(indicators.map { ($0.name, $0.value) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// The day whose activity goes with the selected night.
@@ -144,6 +161,7 @@ final class DashboardViewModel {
             return
         }
 
+        await healthKitClient.requestNewAccessIfNeeded()
         backfill?.startIfNeeded()
 
         let stored = await localStore.loadIndicators(for: date)
@@ -250,7 +268,15 @@ final class DashboardViewModel {
             indicators.append(SleepIndicator(name: NightSummary.stressKey, detail: "Heart rate well above usual", value: stress.minutes,
                                              unit: "min", category: .recovery, source: .appleWatch))
         }
-        summary = scoreEngine.score(indicators: indicators, weights: .default, monthlyAverages: targets)
+        indicators.removeAll { $0.name == HRVSteadiness.metricName }
+        let night = NightSummary.make(night: selectedDate, indicators: indicators, summary: nil, activity: nil)
+        if night.metrics[OvernightHRV.metricName] != nil,
+           let steadiness = HRVSteadiness.value(on: night.night, in: pastNights + [night]) {
+            indicators.append(SleepIndicator(name: HRVSteadiness.metricName, detail: "Spread over seven nights", value: steadiness,
+                                             unit: "%", category: .recovery, source: .appleWatch))
+        }
+        offNight = OffNight(values: night.metrics, past: pastNights)
+        summary = scoreEngine.score(indicators: indicators, weights: .default, monthlyAverages: targets, past: pastNights)
     }
 
     /// Stores the score just applied and refreshes everything derived from it.
@@ -340,6 +366,7 @@ final class DashboardViewModel {
         if backfill?.isComplete == true,
            let start = Calendar.current.date(byAdding: .day, value: -NightBaseline.nights, to: today.startOfDay) {
             try? await StressHistory.fill(nightStore, from: start, client: healthKitClient)
+            try? await HRVSteadiness.fill(nightStore)
         }
         await ScoreHistory.refresh(nightStore, engine: scoreEngine)
         // First run: last night was scored before there was any history to compare with.
@@ -364,7 +391,7 @@ final class DashboardViewModel {
             .first(where: { $0.name == "Sleep Duration" })
             .map { DurationText.minutes($0.value) } ?? 0
         let avgHR  = indicators.first(where: { $0.name == "Overnight Heart Rate" }).map { Int($0.value.rounded()) }
-        let avgHRV = indicators.first(where: { $0.name == "HRV" }).map { Int($0.value.rounded()) }
+        let avgHRV = shownHRV.map { Int($0.rounded()) }
         do {
             try await cloudKitService.publishTodayScore(
                 summary,
@@ -405,7 +432,10 @@ final class DashboardViewModel {
                 lastNightStages = stages.filter { $0.startDate < window.end && $0.endDate > window.start }
                 let clipped = signals.filter { $0.date >= window.start && $0.date <= window.end }
                 lastNightHeartRateSeries       = makeSignalSeries(from: clipped, type: .heartRate)
-                lastNightHRVSeries             = makeSignalSeries(from: clipped, type: .heartRateVariability)
+                // The whole night if the watch recorded it, else the few spot checks.
+                let overnight = makeSignalSeries(from: clipped, type: .overnightHRV)
+                lastNightHRVSeries = (overnight?.points.count ?? 0) >= OvernightHRV.minimumReadings
+                    ? overnight : makeSignalSeries(from: clipped, type: .heartRateVariability)
                 lastNightRespiratoryRateSeries = makeSignalSeries(from: clipped, type: .respiratoryRate)
             } else {
                 // No sleep logged; daytime readings aren't "last night".
@@ -471,6 +501,9 @@ final class DashboardViewModel {
         // Both come from the same samples, so any real gap means the watch
         // synced more of the night after it was cached.
         if abs(stageHours - cachedHours) >= 5.0 / 60 { return true }
+        // Cached before the whole night's HRV was read, or before it had synced.
+        if let hrv = lastNightHRVSeries, hrv.title == SleepSignalType.overnightHRV.displayName,
+           !indicators.contains(where: { $0.name == OvernightHRV.metricName }) { return true }
         // Heart rate can arrive later than the stages do.
         return lastNightHeartRateSeries != nil && !indicators.contains { $0.name == "Overnight Heart Rate" }
     }
@@ -506,49 +539,47 @@ final class DashboardViewModel {
         pastNights = []
         targets = [:]
         stress = nil
+        offNight = nil
+        alcoholVerdict = .none
         wakeTiming = nil
     }
 
     // MARK: - Alcohol heuristic
 
-    static let drinksTagName = "Drinks"
+    nonisolated static let drinksTagName = "Drinks"
 
     private func evaluateAlcohol() async {
         let cal = Calendar.current
         let selected = cal.startOfDay(for: selectedDate)
         guard let historyStart = cal.date(byAdding: .day, value: -60, to: selected),
-              let historyEnd = cal.date(byAdding: .day, value: -1, to: selected),
-              let night = AlcoholHeuristic.night(from: indicators) else {
-            alcoholResult = nil; alcoholConfirmed = nil; return
-        }
+              let historyEnd = cal.date(byAdding: .day, value: -1, to: selected) else { return }
+        let hrvKey = HRVMeasure.key(for: metricValues, past: pastNights)
+        let night = AlcoholHeuristic.night(from: indicators, hrvKey: hrvKey)
         let history = (try? await nightStore.records(from: historyStart, to: historyEnd)) ?? []
         let stored = try? await nightStore.record(for: selected)
         guard isSelected(selected) else { return }
-        alcoholConfirmed = stored?.alcoholFlag
-        guard let baseline = AlcoholHeuristic.baseline(from: history) else { alcoholResult = nil; return }
-        let result = AlcoholHeuristic.evaluate(night: night, baseline: baseline)
-        // Show the pill when the heuristic fired, or when the user already confirmed.
-        alcoholResult = (result.verdict != .none || alcoholConfirmed == true) ? result : nil
+        guard let night, stored?.alcoholFlag != false,
+              let baseline = AlcoholHeuristic.baseline(from: history, hrvKey: hrvKey) else { alcoholVerdict = .none; return }
+        alcoholVerdict = AlcoholHeuristic.evaluate(night: night, baseline: baseline).verdict
     }
 
-    /// Records the user's answer: flags the night record and syncs the "Drinks" tag.
-    func confirmAlcohol(_ drank: Bool) {
-        alcoholConfirmed = drank
-        let date = selectedDate
-        Task { @MainActor in
-            try? await nightStore.update(key: NightSummary.key(for: Calendar.current.startOfDay(for: date))) {
-                $0.alcoholFlag = drank
-            }
-            if let tagStore {
-                if tagStore.availableTags.first(where: { $0.name == Self.drinksTagName }) == nil, drank {
-                    tagStore.addTag(name: Self.drinksTagName)
-                }
-                if let tag = tagStore.availableTags.first(where: { $0.name == Self.drinksTagName }),
-                   tagStore.isActive(tag, for: date) != drank {
-                    tagStore.toggle(tag, for: date)
-                }
-            }
-        }
+    /// Tags the selected night with what the user says was going on, or takes the tag off again.
+    func toggleCause(_ name: String) {
+        guard let tagStore else { return }
+        let isOn = tagStore.toggle(named: name, for: selectedDate)
+        if name == Self.drinksTagName { recordDrinks(isOn) }
+    }
+
+    /// "Nothing I know of": stops asking about the selected night.
+    func dismissCallout() {
+        tagStore?.markUnexplained(selectedDate)
+        recordDrinks(false)
+    }
+
+    /// Kept with the night, so the drinks check compares with nights without any.
+    private func recordDrinks(_ drank: Bool) {
+        let key = NightSummary.key(for: selectedDate.startOfDay)
+        Task { try? await nightStore.update(key: key) { $0.alcoholFlag = drank } }
     }
 
     // MARK: - Night record plumbing

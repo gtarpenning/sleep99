@@ -7,7 +7,7 @@ struct HomeContentView: View {
     let tagStore: SleepTagStore
     let ratingStore: SubjectiveRatingStore
     let onShiftDay: (Int) -> Void
-    let onAlcoholTap: () -> Void
+    let onCalloutTap: () -> Void
 
     var body: some View {
         let night = viewModel.home
@@ -17,8 +17,9 @@ struct HomeContentView: View {
                 VStack(spacing: 4) {
                     HomeDateRow(date: viewModel.selectedDate, isSyncing: viewModel.isSyncing && night.hasScore, onShift: onShiftDay)
                     HomeScoreView(night: night, isLoading: isLoading)
-                    if let alcohol = viewModel.alcoholResult, !isLoading {
-                        AlcoholCalloutPill(result: alcohol, confirmed: viewModel.alcoholConfirmed, onTap: onAlcoholTap)
+                    if let callout = viewModel.callout, !isLoading, !tagStore.isUnexplained(viewModel.selectedDate) {
+                        NightCalloutPill(callout: callout, answers: tagStore.activeTags(for: viewModel.selectedDate).map(\.name),
+                                         onTap: onCalloutTap)
                     }
                 }
                 if let timeline = NightTimeline(stages: viewModel.lastNightStages) {

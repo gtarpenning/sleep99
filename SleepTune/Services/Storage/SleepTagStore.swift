@@ -10,6 +10,10 @@ final class SleepTagStore {
     /// Tags active for a given date, by `DayKey`.
     private var activeTags: [String: Set<UUID>] = [:]
 
+    /// Days the user said nothing in particular happened, so they aren't asked again.
+    private var unexplainedDays: Set<String> = []
+
+    private let unexplainedKey = "sleepTags.unexplained"
     private let tagsKey   = "sleepTags.available"
     private let activeKey = "sleepTags.active"
 
@@ -46,6 +50,26 @@ final class SleepTagStore {
         save()
     }
 
+    /// Adds the tag if it is new. Returns whether it is now on.
+    @discardableResult
+    func toggle(named name: String, for date: Date) -> Bool {
+        addTag(name: name)
+        guard let tag = tag(named: name) else { return false }
+        toggle(tag, for: date)
+        return isActive(tag, for: date)
+    }
+
+    func tag(named name: String) -> SleepTag? {
+        availableTags.first { $0.name.lowercased() == name.lowercased() }
+    }
+
+    func isUnexplained(_ date: Date) -> Bool { unexplainedDays.contains(key(for: date)) }
+
+    func markUnexplained(_ date: Date) {
+        unexplainedDays.insert(key(for: date))
+        UserDefaults.standard.set(unexplainedDays.sorted(), forKey: unexplainedKey)
+    }
+
     func activeTags(for date: Date) -> [SleepTag] {
         let ids = activeTags[key(for: date)] ?? []
         return availableTags.filter { ids.contains($0.id) }
@@ -73,6 +97,7 @@ final class SleepTagStore {
     }
 
     private func load() {
+        unexplainedDays = Set(UserDefaults.standard.stringArray(forKey: unexplainedKey) ?? [])
         if let data = UserDefaults.standard.data(forKey: tagsKey),
            let tags = try? JSONDecoder().decode([SleepTag].self, from: data) {
             availableTags = tags

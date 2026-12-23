@@ -147,6 +147,11 @@ enum MockSleepData {
                 source: .appleWatch
             ))
         }
+        // HRV all night: every five minutes, rising towards morning.
+        for minute in stride(from: 20.0, to: 430, by: 5) {
+            out.append(SleepSignalSample(name: SleepSignalType.overnightHRV.rawValue,
+                                         value: 36 + minute * 0.06 + 7 * sin(minute / 17), unit: "ms", date: t(minute), source: .appleWatch))
+        }
         for p in rrSeries.points {
             out.append(SleepSignalSample(name: SleepSignalType.respiratoryRate.rawValue,
                                          value: p.value, unit: "br/min", date: p.date, source: .appleWatch))
@@ -240,6 +245,13 @@ enum MockSleepData {
                        value: 50,              // avg from HRV signal
                        unit: "ms", category: .recovery, source: .appleWatch,
                        range: 20...90),
+
+        SleepIndicator(name: OvernightHRV.metricName, detail: "RMSSD during sleep", value: 55,
+                       unit: "ms", category: .recovery, source: .appleWatch),
+        SleepIndicator(name: OvernightHRV.earlyKey, detail: "RMSSD during sleep", value: 38,
+                       unit: "ms", category: .recovery, source: .appleWatch),
+        SleepIndicator(name: OvernightHRV.lateKey, detail: "RMSSD during sleep", value: 61,
+                       unit: "ms", category: .recovery, source: .appleWatch),
 
         SleepIndicator(name: "Respiratory Rate",
                        detail: "Average breaths per minute",
@@ -387,9 +399,39 @@ enum MockSleepData {
             )
             s.stressMinutes = Swift.max(0, ((hr - 58 + 5 * fitness) * 5 + 4).rounded() * 5)
             s.metrics[NightSummary.flightsKey] = Swift.max(0, (9 + flightsRng.gaussian() * 5).rounded())
+            // The watch began to record HRV all night two months ago.
+            if offset <= 60 {
+                let overnight = Swift.max(18, hrv * 0.9 + 6)
+                s.metrics[OvernightHRV.metricName] = overnight
+                s.metrics[OvernightHRV.earlyKey] = overnight * (drinks ? 0.7 : 0.88) + flightsRng.gaussian() * 3
+                s.metrics[OvernightHRV.lateKey] = overnight * 1.1 + flightsRng.gaussian() * 3
+                s.metrics[HRVSteadiness.metricName] = 12 + flightsRng.gaussian() * 3
+            }
             return s
         }
     }
+
+    // MARK: - Body
+
+    static let restingHeartRates: [String: Double] = {
+        var rng = SeededRandom(seed: 5)
+        return Dictionary((0..<430).compactMap { offset in
+            Calendar.current.date(byAdding: .day, value: -offset, to: Date()).map {
+                (DayKey.string(for: $0), 58 + Double(offset) / 100 + rng.gaussian() * 1.5)
+            }
+        }, uniquingKeysWith: { first, _ in first })
+    }()
+
+    static let workoutOutputs: [WorkoutOutput] = {
+        var rng = SeededRandom(seed: 9)
+        return stride(from: 2, to: 118, by: 3).compactMap { offset in
+            guard let day = Calendar.current.date(byAdding: .day, value: -offset, to: Date().startOfDay) else { return nil }
+            let minutes = 38 + rng.gaussian() * 8
+            return WorkoutOutput(sport: .run, start: day.addingTimeInterval(17 * 3600), minutes: minutes,
+                                 kilometers: minutes * (10.4 + rng.gaussian() * 0.5) / 60,
+                                 averageHR: 152 + rng.gaussian() * 4, power: 262 + rng.gaussian() * 12)
+        }
+    }()
 }
 
 /// Tiny deterministic PRNG so mock history is stable between launches.

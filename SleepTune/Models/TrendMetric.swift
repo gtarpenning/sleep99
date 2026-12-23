@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Every metric the Trends screen can chart, with how to read it off a night.
 enum TrendMetric: String, CaseIterable, Identifiable, Codable, Sendable {
-    case score, sleepingHR, hrv, respiratoryRate, duration, deep, rem, efficiency
+    case score, sleepingHR, hrv, overnightHRV, respiratoryRate, duration, deep, rem, efficiency
     case sleepStress, wakeLead
     case steps, exercise, flights, peakHR, vo2Max
 
@@ -14,6 +14,7 @@ enum TrendMetric: String, CaseIterable, Identifiable, Codable, Sendable {
         case .score:           return "Score"
         case .sleepingHR:      return "Sleeping HR"
         case .hrv:             return "HRV"
+        case .overnightHRV:    return "HRV all night"
         case .respiratoryRate: return "Resp. rate"
         case .duration:        return "Duration"
         case .deep:            return "Deep"
@@ -33,7 +34,7 @@ enum TrendMetric: String, CaseIterable, Identifiable, Codable, Sendable {
         switch self {
         case .score, .steps, .flights: return ""
         case .sleepingHR, .peakHR: return "bpm"
-        case .hrv:             return "ms"
+        case .hrv, .overnightHRV: return "ms"
         case .respiratoryRate: return "br/min"
         case .duration:        return "h"
         case .deep, .rem, .exercise, .sleepStress, .wakeLead: return "min"
@@ -66,6 +67,7 @@ enum TrendMetric: String, CaseIterable, Identifiable, Codable, Sendable {
         case .score:           return DS.purple
         case .sleepingHR:      return Color(red: 1.0, green: 0.36, blue: 0.42)
         case .hrv:             return Color(red: 0.36, green: 0.9, blue: 0.62)
+        case .overnightHRV:    return Color(red: 0.2, green: 0.75, blue: 0.7)
         case .respiratoryRate: return Color(red: 0.45, green: 0.7, blue: 1.0)
         case .duration:        return DS.sleepArc
         case .deep:            return DS.stageColor(for: .asleepDeep)
@@ -86,6 +88,7 @@ enum TrendMetric: String, CaseIterable, Identifiable, Codable, Sendable {
         case .score:           return n.score > 0 ? n.score : nil
         case .sleepingHR:      return n.avgHR
         case .hrv:             return n.hrv
+        case .overnightHRV:    return n.metrics[OvernightHRV.metricName]
         case .respiratoryRate: return n.respiratoryRate
         case .duration:        return n.durationHours
         case .deep:            return n.deepMinutes
@@ -104,7 +107,7 @@ enum TrendMetric: String, CaseIterable, Identifiable, Codable, Sendable {
 
     func format(_ v: Double) -> String {
         switch self {
-        case .score, .deep, .rem, .exercise, .sleepingHR, .peakHR, .hrv, .sleepStress, .wakeLead:
+        case .score, .deep, .rem, .exercise, .sleepingHR, .peakHR, .hrv, .overnightHRV, .sleepStress, .wakeLead:
             return "\(Int(v.rounded()))\(unit.isEmpty ? "" : " " + unit)"
         case .steps, .flights:
             return v.formatted(.number.precision(.fractionLength(0)))
@@ -130,7 +133,7 @@ enum TrendMetric: String, CaseIterable, Identifiable, Codable, Sendable {
         }
     }
 
-    static let sleepMetrics: [TrendMetric] = [.score, .sleepingHR, .hrv, .sleepStress, .respiratoryRate, .duration, .deep, .rem, .efficiency, .wakeLead]
+    static let sleepMetrics: [TrendMetric] = [.score, .sleepingHR, .hrv, .overnightHRV, .sleepStress, .respiratoryRate, .duration, .deep, .rem, .efficiency, .wakeLead]
     static let activityMetrics: [TrendMetric] = [.steps, .exercise, .flights, .peakHR, .vo2Max]
 }
 

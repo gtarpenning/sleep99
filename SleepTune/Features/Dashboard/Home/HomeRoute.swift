@@ -8,4 +8,5 @@ enum HomeRoute: Hashable {
     case insight(InsightBehaviour)
     case debt
     case debtNights
+    case bestBedtime
 }

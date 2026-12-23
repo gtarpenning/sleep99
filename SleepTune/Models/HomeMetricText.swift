@@ -15,7 +15,8 @@ extension HomeMetric {
         case .medianHR: "Median HR"
         case .remCycles: "REM cycles"
         case .lowestHR: "Lowest HR"
-        case .hrv: "HRV"
+        case .hrv, .overnightHRV: "HRV"
+        case .hrvSteadiness: "HRV swing"
         case .lowestAt: "Lowest at"
         case .stress: "Stress"
         case .breathing: "Breathing"
@@ -40,12 +41,12 @@ extension HomeMetric {
         case .latency: return "\(Self.whole(value)) min"
         case .bedtime: return Self.clockText(hoursFromNoon: value)
         case .medianHR, .lowestHR, .peakHR: return "\(Self.whole(value)) bpm"
-        case .hrv, .peakHRV: return "\(Self.whole(value)) ms"
+        case .hrv, .overnightHRV, .peakHRV: return "\(Self.whole(value)) ms"
         case .lowestAt:
             guard let asleep else { return "\(Self.whole(value * 100))% in" }
             return Self.clockText(asleep.start.addingTimeInterval(asleep.duration * value))
         case .breathing: return "\(Self.tenths(value)) /min"
-        case .efficiency: return "\(Self.whole(value))%"
+        case .efficiency, .hrvSteadiness: return "\(Self.whole(value))%"
         case .oxygen: return "\(Self.tenths(value))%"
         case .wristTemperature:
             return Measurement(value: value, unit: UnitTemperature.celsius)
@@ -85,7 +86,7 @@ extension HomeMetric {
         case .medianHR: return "A raised heart rate"
         case .remCycles: return "Few REM cycles"
         case .lowestHR: return "A raised lowest heart rate"
-        case .hrv: return "Low HRV"
+        case .hrv, .overnightHRV: return "Low HRV"
         case .lowestAt: return "A late lowest heart rate"
         case .stress: return "High stress"
         case .breathing: return "Fast breathing"
@@ -123,7 +124,14 @@ extension HomeMetric {
                 + "over the last 30 nights. Up to 15 minutes earns full points and four hours earns none."
         case .breathing: "Average breaths a minute while you slept."
         case .oxygen: "Average blood oxygen overnight. 97% or more earns full points."
-        case .peakHRV: "The highest single HRV reading of the night."
+        case .overnightHRV:
+            "The middle of the readings your watch took every five minutes while you slept (RMSSD). Your better nights of the last 30 "
+                + "set the target. Older watches measure HRV differently (SDNN) and only a few times a night, so this starts on your "
+                + "first night with the new readings."
+        case .hrvSteadiness:
+            "How much your HRV moved from night to night over the last seven, as a share of its average. Lower is steadier. "
+                + "Drinks, short nights and hard weeks push it up. It isn't part of your score."
+        case .peakHRV: "The highest of the night's HRV spot checks (SDNN). Only part of your score when there is no HRV for the whole night."
         case .wristTemperature: "Average wrist temperature while you slept. At or under your average is best."
         case .steps: "Steps the day before this night, from your phone and watch without counting any twice."
         case .exercise: "Exercise minutes the day before this night."

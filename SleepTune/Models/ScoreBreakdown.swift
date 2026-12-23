@@ -24,7 +24,8 @@ struct ScoreBreakdown: Equatable, Sendable {
     init(category: SleepIndicatorCategory, score: Double, values: [String: Double], targets: [String: Double],
          past: [NightSummary], asleep: DateInterval?) {
         let score = Int(score.rounded())
-        let points = Self.points(category: category, score: score, values: values, targets: targets)
+        let points = Self.points(category: category, score: score, values: HRVMeasure.scored(values, past: past), targets: targets)
+        let values = HRVMeasure.shown(values, past: past)
         self.category = category
         self.score = score
         readings = HomeMetric.all(in: category).compactMap { metric in

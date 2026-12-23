@@ -12,7 +12,7 @@ struct AppRootView: View {
             }
 
             Tab("Insights", systemImage: "sparkles") {
-                InsightsView(viewModel: container.insightsViewModel,
+                InsightsView(viewModel: container.insightsViewModel, bodyModel: container.bodyViewModel,
                              savedNights: container.dashboardViewModel.savedNights,
                              backfill: container.historyBackfill.state)
             }
@@ -59,7 +59,7 @@ struct AppRootView: View {
         let totalMinutes = dash.indicators.first(where: { $0.name == "Sleep Duration" })
             .map { DurationText.minutes($0.value) } ?? 0
         let avgHR  = dash.indicators.first(where: { $0.name == "Overnight Heart Rate" }).map { Int($0.value.rounded()) }
-        let avgHRV = dash.indicators.first(where: { $0.name == "HRV" }).map { Int($0.value.rounded()) }
+        let avgHRV = dash.shownHRV.map { Int($0.rounded()) }
         container.familyFeedViewModel.currentUserScore = DailySleepScore(
             id: "current-user",
             memberID: container.authService.userID ?? "me",

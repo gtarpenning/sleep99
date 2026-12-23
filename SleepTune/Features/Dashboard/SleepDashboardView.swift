@@ -13,7 +13,7 @@ struct SleepDashboardView: View {
     let viewModel: DashboardViewModel
     @Environment(AppContainer.self) private var container
     @Environment(\.openURL) private var openURL
-    @State private var showsAlcoholSheet = false
+    @State private var showsCallout = false
 
     var body: some View {
         NavigationStack {
@@ -25,7 +25,7 @@ struct SleepDashboardView: View {
                             tagStore: container.tagStore,
                             ratingStore: container.subjectiveRatingStore,
                             onShiftDay: viewModel.shiftDay,
-                            onAlcoholTap: { showsAlcoholSheet = true }
+                            onCalloutTap: { showsCallout = true }
                         )
                     }
                     .scrollIndicators(.hidden)
@@ -45,18 +45,15 @@ struct SleepDashboardView: View {
             .navigationTitle("Sleep")
             .toolbarVisibility(.hidden, for: .navigationBar)
             .navigationDestination(for: HomeRoute.self) { route in
-                HomeDestinationView(route: route, viewModel: viewModel, insights: container.insightsViewModel)
+                HomeDestinationView(route: route, viewModel: viewModel, insights: container.insightsViewModel,
+                                    bodyModel: container.bodyViewModel)
                     .toolbarColorScheme(.dark, for: .navigationBar)
             }
         }
-        .sheet(isPresented: $showsAlcoholSheet) {
-            if let result = viewModel.alcoholResult {
-                AlcoholDetailSheet(
-                    result: result,
-                    date: viewModel.selectedDate,
-                    confirmed: viewModel.alcoholConfirmed,
-                    onConfirm: { viewModel.confirmAlcohol($0) }
-                )
+        .sheet(isPresented: $showsCallout) {
+            if let callout = viewModel.callout {
+                NightCalloutSheet(callout: callout, date: viewModel.selectedDate, tagStore: container.tagStore,
+                                  onToggle: viewModel.toggleCause, onDismiss: viewModel.dismissCallout)
             }
         }
     }
