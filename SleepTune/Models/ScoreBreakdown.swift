@@ -3,13 +3,6 @@ import Foundation
 /// A Sleep or Recovery score taken apart: every reading behind it, and what
 /// each one cost.
 struct ScoreBreakdown: Equatable, Sendable {
-    /// What took the points, for one sentence.
-    enum Cause: Equatable, Sendable {
-        case almostNothingLost
-        case spreadOut(total: Int)
-        case mostly(MetricReading, total: Int)
-    }
-
     static let cardRows = 4
 
     let category: SleepIndicatorCategory
@@ -56,12 +49,6 @@ struct ScoreBreakdown: Equatable, Sendable {
     /// Costliest first; metrics that lost nothing are left out.
     var losses: [MetricReading] {
         readings.filter { $0.pointsLost > 0 }.sorted { $0.pointsLost > $1.pointsLost }
-    }
-
-    var cause: Cause {
-        let total = 100 - score
-        guard total > 2, let top = losses.first else { return .almostNothingLost }
-        return Double(top.pointsLost) >= Double(total) * 0.35 ? .mostly(top, total: total) : .spreadOut(total: total)
     }
 
     // MARK: - Points
