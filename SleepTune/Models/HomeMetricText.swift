@@ -63,40 +63,6 @@ extension HomeMetric {
         return "\((value / 1_000).formatted(.number.precision(.fractionLength(value < 99_950 ? 1 : 0))))k"
     }
 
-    /// What cost the points, to open the sentence "… cost 15 of the 20 points you lost."
-    func lossName(isUnusual: Bool) -> String {
-        guard isUnusual else {
-            switch self {
-            case .asleep: return "Time asleep"
-            case .lowestAt: return "A late lowest heart rate"
-            case .breathing: return "Breathing rate"
-            case .oxygen: return "Blood oxygen"
-            case .wristTemperature: return "Wrist temperature"
-            case .rem, .deep, .core: return "\(name) sleep"
-            default: return name
-            }
-        }
-        switch self {
-        case .asleep: return "Short sleep"
-        case .rem, .deep, .core: return "Little \(self == .rem ? "REM" : name.lowercased()) sleep"
-        case .bedtime: return "A late bedtime"
-        case .latency: return "Falling asleep slowly"
-        case .longWakes: return "Long wakes"
-        case .efficiency: return "Restless sleep"
-        case .medianHR: return "A raised heart rate"
-        case .remCycles: return "Few REM cycles"
-        case .lowestHR: return "A raised lowest heart rate"
-        case .hrv, .overnightHRV: return "Low HRV"
-        case .lowestAt: return "A late lowest heart rate"
-        case .stress: return "High stress"
-        case .breathing: return "Fast breathing"
-        case .oxygen: return "Low oxygen"
-        case .peakHRV: return "A low HRV peak"
-        case .wristTemperature: return "A warm wrist"
-        default: return name
-        }
-    }
-
     var explanation: String {
         switch self {
         case .asleep:

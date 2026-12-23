@@ -16,10 +16,7 @@ struct ScorePage: View {
             }
             .foregroundStyle(breakdown.category.color)
 
-            VStack(spacing: 10) {
-                PointsBar(breakdown: breakdown)
-                LossText(cause: breakdown.cause)
-            }
+            PointsBar(breakdown: breakdown)
             MetricTable(readings: breakdown.readings, category: breakdown.category, showsPoints: true)
         }
     }

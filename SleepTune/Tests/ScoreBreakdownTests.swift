@@ -43,12 +43,11 @@ final class ScoreBreakdownTests: XCTestCase {
         }
     }
 
-    func testNamesWhatCostMost() {
-        guard case .mostly(let reading, let total) = breakdown(.sleepArchitecture).cause else { return XCTFail() }
-        XCTAssertEqual(reading.metric, .asleep)
-        XCTAssertEqual(reading.tone, .bad)
-        XCTAssertGreaterThan(total, reading.pointsLost - 1)
-        XCTAssertEqual(reading.metric.lossName(isUnusual: true), "Short sleep")
+    func testLossesStartWithWhatCostMost() {
+        let losses = breakdown(.sleepArchitecture).losses
+        XCTAssertEqual(losses.first?.metric, .asleep)
+        XCTAssertEqual(losses.map(\.pointsLost), losses.map(\.pointsLost).sorted(by: >))
+        XCTAssertFalse(losses.contains { $0.pointsLost == 0 })
     }
 
     func testCardShowsFourAndCountsTheRest() {

@@ -175,7 +175,6 @@
 		AAAA034B000000000000A34B /* StageLegend.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB034B000000000000B34B /* StageLegend.swift */; };
 		AAAA034C000000000000A34C /* StageTotals.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB034C000000000000B34C /* StageTotals.swift */; };
 		AAAA034D000000000000A34D /* CardMetricRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB034D000000000000B34D /* CardMetricRow.swift */; };
-		AAAA034E000000000000A34E /* LossText.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB034E000000000000B34E /* LossText.swift */; };
 		AAAA034F000000000000A34F /* MetricRowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB034F000000000000B34F /* MetricRowLayout.swift */; };
 		AAAA0350000000000000A350 /* MetricTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0350000000000000B350 /* MetricTable.swift */; };
 		AAAA0351000000000000A351 /* PointsBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0351000000000000B351 /* PointsBar.swift */; };
@@ -509,7 +508,6 @@
 		BBBB034B000000000000B34B /* StageLegend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StageLegend.swift; sourceTree = "<group>"; };
 		BBBB034C000000000000B34C /* StageTotals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StageTotals.swift; sourceTree = "<group>"; };
 		BBBB034D000000000000B34D /* CardMetricRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardMetricRow.swift; sourceTree = "<group>"; };
-		BBBB034E000000000000B34E /* LossText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LossText.swift; sourceTree = "<group>"; };
 		BBBB034F000000000000B34F /* MetricRowLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricRowLayout.swift; sourceTree = "<group>"; };
 		BBBB0350000000000000B350 /* MetricTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricTable.swift; sourceTree = "<group>"; };
 		BBBB0351000000000000B351 /* PointsBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PointsBar.swift; sourceTree = "<group>"; };
@@ -1188,7 +1186,6 @@
 				BBBB0351000000000000B351 /* PointsBar.swift */,
 				BBBB0350000000000000B350 /* MetricTable.swift */,
 				BBBB034F000000000000B34F /* MetricRowLayout.swift */,
-				BBBB034E000000000000B34E /* LossText.swift */,
 				BBBB034D000000000000B34D /* CardMetricRow.swift */,
 			);
 			path = Score;
@@ -1540,7 +1537,6 @@
 				AAAA0351000000000000A351 /* PointsBar.swift in Sources */,
 				AAAA0350000000000000A350 /* MetricTable.swift in Sources */,
 				AAAA034F000000000000A34F /* MetricRowLayout.swift in Sources */,
-				AAAA034E000000000000A34E /* LossText.swift in Sources */,
 				AAAA034D000000000000A34D /* CardMetricRow.swift in Sources */,
 				AAAA034C000000000000A34C /* StageTotals.swift in Sources */,
 				AAAA034B000000000000A34B /* StageLegend.swift in Sources */,
