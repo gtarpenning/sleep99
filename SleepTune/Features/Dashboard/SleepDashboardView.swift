@@ -22,6 +22,7 @@ struct SleepDashboardView: View {
                     ScrollView {
                         HomeContentView(
                             viewModel: viewModel,
+                            insights: container.insightsViewModel,
                             tagStore: container.tagStore,
                             ratingStore: container.subjectiveRatingStore,
                             onShiftDay: viewModel.shiftDay,
@@ -47,6 +48,10 @@ struct SleepDashboardView: View {
             .navigationDestination(for: HomeRoute.self) { route in
                 HomeDestinationView(route: route, viewModel: viewModel, insights: container.insightsViewModel,
                                     bodyModel: container.bodyViewModel)
+                    .toolbarColorScheme(.dark, for: .navigationBar)
+            }
+            .navigationDestination(for: AutoTag.self) { tag in
+                AutoTagDetailView(viewModel: container.insightsViewModel, tag: tag)
                     .toolbarColorScheme(.dark, for: .navigationBar)
             }
         }

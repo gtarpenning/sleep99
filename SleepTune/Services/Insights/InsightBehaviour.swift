@@ -4,6 +4,8 @@ import Foundation
 enum InsightBehaviour: Hashable, Sendable, Identifiable {
     case auto(AutoTag)
     case tag(SleepTag)
+    /// Friday and Saturday nights, against the others.
+    case weekend
 
     var id: Self { self }
 
@@ -12,7 +14,7 @@ enum InsightBehaviour: Hashable, Sendable, Identifiable {
     var metrics: [InsightMetric] {
         switch self {
         case .auto(.lateBedtime), .tag: InsightMetric.allCases
-        case .auto: InsightMetric.allCases.filter { $0 != .nextDaySteps }
+        case .auto, .weekend: InsightMetric.allCases.filter { $0 != .nextDaySteps }
         }
     }
 

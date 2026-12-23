@@ -43,6 +43,8 @@ final class InsightSnapshotTests: XCTestCase {
         let report = sample()
         XCTAssertEqual(report.top?.behaviour, .tag(drinks))
         try ChartSnapshotTests.write(InsightListView(report: report), name: "insights", width: 353)
+        let comparison = try XCTUnwrap(WeekendComparison(report))
+        try ChartSnapshotTests.write(WeekendCard(comparison: comparison), name: "insights-weekend", width: 353)
         try ChartSnapshotTests.write(HStack {
             AutoTagChip(tag: .lateWorkout, isRemoved: false)
             AutoTagChip(tag: .bigStepDay, isRemoved: true)

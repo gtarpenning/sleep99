@@ -7,7 +7,6 @@ struct TonightPage: View {
     let isHot: Bool
     let record: ForecastRecord
     @Binding var chosenBedtime: Date?
-    @State private var isDragging = false
 
     var body: some View {
         let step = tonight.step(at: chosenBedtime)
@@ -55,7 +54,5 @@ struct TonightPage: View {
                 MeasuredRow(text: ForecastRecord.explanation + " Later nights ran higher for you, but that is a pattern, not proof.")
             }
         }
-        .onPreferenceChange(SidewaysDragKey.self) { isDragging = $0 }
-        .scrollDisabled(isDragging)
     }
 }

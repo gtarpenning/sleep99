@@ -9,7 +9,7 @@ struct PointsBar: View {
         let losses = breakdown.losses.map(\.pointsLost)
         let other = 100 - breakdown.score - losses.prefix(2).reduce(0, +)
         return [(breakdown.score, breakdown.category.color)]
-            + zip(losses.prefix(2), [DS.orange, DS.quietBar]).map { ($0, $1) }
+            + losses.prefix(2).map { ($0, DS.impact($0)) }
             + [(other, DS.quietLine)]
     }
 

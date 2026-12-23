@@ -4,6 +4,7 @@ import SwiftUI
 /// what is carried over from other days, and what the user can add.
 struct HomeContentView: View {
     let viewModel: DashboardViewModel
+    let insights: InsightsViewModel
     let tagStore: SleepTagStore
     let ratingStore: SubjectiveRatingStore
     let onShiftDay: (Int) -> Void
@@ -27,7 +28,7 @@ struct HomeContentView: View {
                 }
                 if let timeline = NightTimeline(stages: viewModel.lastNightStages) {
                     NightCard(timeline: timeline,
-                              heartRate: SignalCurve(series: viewModel.lastNightHeartRateSeries, interval: timeline.interval))
+                              heartRate: viewModel.nightLines(in: timeline.interval).first { $0.signal == .heartRate })
                 }
             }
             .contentShape(.rect)
@@ -47,8 +48,11 @@ struct HomeContentView: View {
             if !night.yesterday.isEmpty {
                 YesterdayCard(title: viewModel.dayBeforeTitle, readings: night.yesterday)
             }
-            SleepTagBarView(store: tagStore, date: viewModel.selectedDate)
-                .padding(.horizontal, -20)   // Scrolls edge to edge.
+            SleepTagBarView(store: tagStore, date: viewModel.selectedDate) {
+                if Calendar.current.isDateInToday(viewModel.selectedDate) { AutoTagChips(viewModel: insights) }
+            }
+            .padding(.horizontal, -20)   // Scrolls edge to edge.
+            .task(id: viewModel.savedNights) { await insights.refresh() }
             SubjectiveRatingButton(store: ratingStore, date: viewModel.selectedDate)
         }
         .padding(.horizontal, 20)

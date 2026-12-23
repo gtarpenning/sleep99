@@ -69,6 +69,16 @@ final class DashboardViewModel {
     /// The selected night's HRV, of the kind the Sleep tab shows.
     var shownHRV: Double? { HRVMeasure.value(in: metricValues, past: pastNights) }
 
+    /// The lines to lay over the night's stages, each with the average the rest of the app shows.
+    func nightLines(in interval: DateInterval) -> [NightLine] {
+        let hrv = lastNightHRVSeries?.title == SleepSignalType.overnightHRV.displayName ? HRVMeasure.overnight : HRVMeasure.spotChecks
+        return [
+            NightLine(.heartRate, series: lastNightHeartRateSeries, in: interval, average: metricValues[HomeMetric.medianHR.rawValue]),
+            NightLine(.hrv, series: lastNightHRVSeries, in: interval, average: metricValues[hrv]),
+            NightLine(.breathing, series: lastNightRespiratoryRateSeries, in: interval, average: metricValues[HomeMetric.breathing.rawValue]),
+        ].compactMap(\.self)
+    }
+
     private var metricValues: [String: Double] {
         Dictionary(indicators.map { ($0.name, $0.value) }, uniquingKeysWith: { first, _ in first })
     }

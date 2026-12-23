@@ -14,6 +14,7 @@ struct InsightsView: View {
     let bodyModel: BodyViewModel
     let savedNights: Int
     let backfill: HistoryBackfill.State
+    @State private var kind = NightKind.all
 
     var body: some View {
         NavigationStack {
@@ -23,13 +24,18 @@ struct InsightsView: View {
                         HistoryLimitCard(since: since)
                             .padding(.horizontal, 20)
                     }
-                    BeforeLastNightView(viewModel: viewModel)
+                    if viewModel.hasLoaded {
+                        VStack(alignment: .leading, spacing: 28) {
+                            NightKindPicker(kind: $kind)
+                            InsightListView(report: viewModel.report(for: kind))
+                            if kind == .all, let comparison = WeekendComparison(viewModel.report) {
+                                WeekendCard(comparison: comparison)
+                            }
+                        }
+                        .padding(.horizontal, 20)
+                    }
                     if bodyModel.hasLoaded {
                         BodyGroupView(findings: bodyModel.findings)
-                            .padding(.horizontal, 20)
-                    }
-                    if viewModel.hasLoaded {
-                        InsightListView(report: viewModel.report)
                             .padding(.horizontal, 20)
                     }
                 }
@@ -39,13 +45,10 @@ struct InsightsView: View {
             .navigationTitle("Insights")
             .toolbarColorScheme(.dark, for: .navigationBar)
             .navigationDestination(for: InsightBehaviour.self) { behaviour in
-                InsightDetailView(report: viewModel.report, behaviour: behaviour)
+                InsightDetailView(report: viewModel.report(for: kind), behaviour: behaviour, kind: kind)
             }
             .navigationDestination(for: BodyRoute.self) { route in
                 BodyDestinationView(route: route, findings: bodyModel.findings)
-            }
-            .navigationDestination(for: AutoTag.self) { tag in
-                AutoTagDetailView(viewModel: viewModel, tag: tag)
             }
         }
         .task(id: Trigger(inputs: viewModel.inputs, savedNights: savedNights, backfill: backfill)) {

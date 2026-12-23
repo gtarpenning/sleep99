@@ -19,7 +19,9 @@ final class InsightsViewModel {
         var id: AutoTag { tag }
     }
 
-    private(set) var report = InsightReport.empty
+    /// One for all nights, and one for each kind on its own.
+    private(set) var reports: [NightKind: InsightReport] = [:]
+    var report: InsightReport { report(for: .all) }
     private(set) var hasLoaded = false
     /// Last workout of the day before the most recent night.
     private(set) var lastWorkout: WorkoutSummary?
@@ -62,20 +64,23 @@ final class InsightsViewModel {
         }
     }
 
+    func report(for kind: NightKind) -> InsightReport { reports[kind] ?? .empty }
+
     func refresh() async {
         // Personal limits look back past the year that is compared.
         let count = InsightReport.historyNights + AutoTag.window
         let stored = (try? await nightStore.latest(count)) ?? []
         let inputs = inputs
-        let (history, report) = await Task.detached(priority: .userInitiated) {
+        let (history, reports) = await Task.detached(priority: .userInitiated) {
             let history = InsightNight.history(from: stored)
             let tags = inputs.tags.map { (tag: $0, days: inputs.days[$0.id] ?? []) }
-            return (history, InsightReport(nights: history, tags: tags, rules: inputs.rules))
+            let reports = NightKind.allCases.map { ($0, InsightReport(nights: history, tags: tags, rules: inputs.rules, kind: $0)) }
+            return (history, Dictionary(uniqueKeysWithValues: reports))
         }.value
         // A newer refresh has replaced this one.
         guard !Task.isCancelled else { return }
         self.history = history
-        self.report = report
+        self.reports = reports
         hasLoaded = true
         await loadLastWorkout()
     }

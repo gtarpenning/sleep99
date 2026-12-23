@@ -10,11 +10,14 @@ struct SignalCurve: Equatable, Sendable {
     }
 
     private static let binLength: TimeInterval = 5 * 60
+    /// Readings further apart than this share of a night aren't joined.
+    static let gap = 0.07
 
     let points: [Point]
     /// Single readings, not evened out, so they match the night's own numbers.
     let lowest: Point?
     let highest: Point?
+    let median: Double?
 
     init(series: SleepChartSeries?, interval: DateInterval) {
         let inside = (series?.points ?? []).filter { interval.contains($0.date) }
@@ -23,6 +26,7 @@ struct SignalCurve: Equatable, Sendable {
         }
         lowest = readings.min { $0.value < $1.value }
         highest = readings.max { $0.value < $1.value }
+        median = TrendMath.median(readings.map(\.value))
         let bins = Dictionary(grouping: inside) { Int($0.date.timeIntervalSince(interval.start) / Self.binLength) }
         let medians = bins.keys.sorted().map { bin in
             (bin: bin, value: MetricStats(values: (bins[bin] ?? []).map(\.value)).percentile(0.5))
@@ -47,9 +51,24 @@ struct SignalCurve: Equatable, Sendable {
         return points
     }
 
-    /// From the lowest to the highest value drawn, `marked` included.
-    func range(including marked: Point? = nil) -> ClosedRange<Double>? {
-        let values = points.map(\.value) + (marked.map { [$0.value] } ?? [])
+    /// Where the drawn line is at a moment of the night. Nil where nothing is drawn.
+    func value(at fraction: Double, through marked: Point? = nil) -> Double? {
+        let points = points(through: marked)
+        guard let next = points.firstIndex(where: { $0.fraction >= fraction }) else {
+            return points.last.flatMap { fraction - $0.fraction < Self.gap / 2 ? $0.value : nil }
+        }
+        let after = points[next]
+        guard next > 0 else { return after.fraction - fraction < Self.gap / 2 ? after.value : nil }
+        let before = points[next - 1]
+        let width = after.fraction - before.fraction
+        guard width > 0 else { return after.value }
+        guard width < Self.gap else { return nil }
+        return before.value + (after.value - before.value) * (fraction - before.fraction) / width
+    }
+
+    /// From the lowest to the highest value drawn, `others` included.
+    func range(including others: [Double] = []) -> ClosedRange<Double>? {
+        let values = points.map(\.value) + others
         guard let low = values.min(), let high = values.max() else { return nil }
         return low...high
     }

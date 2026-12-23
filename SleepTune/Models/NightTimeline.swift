@@ -47,6 +47,14 @@ struct NightTimeline: Equatable, Sendable {
         spans.filter { $0.stage == stage }.map(\.duration).reduce(0, +) / 60
     }
 
+    func stage(at date: Date) -> SleepStage? {
+        spans.first { $0.start <= date && date < $0.end }?.stage ?? spans.last.flatMap { $0.end == date ? $0.stage : nil }
+    }
+
+    func date(at fraction: Double) -> Date {
+        interval.start.addingTimeInterval(interval.duration * fraction)
+    }
+
     /// How far into the night, from 0 to 1.
     func fraction(_ date: Date) -> Double {
         min(max(date.timeIntervalSince(interval.start) / interval.duration, 0), 1)

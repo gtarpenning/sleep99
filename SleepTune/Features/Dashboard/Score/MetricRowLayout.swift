@@ -7,7 +7,7 @@ struct MetricRowLayout<Name: View, Track: View, Value: View, Points: View>: View
     @Environment(\.dynamicTypeSize) private var textSize
     private let name: Name, track: Track, value: Value, points: Points
     @ScaledMetric(relativeTo: .subheadline) private var nameWidth = 98
-    @ScaledMetric(relativeTo: .subheadline) private var pointsWidth = 30
+    @ScaledMetric(relativeTo: .subheadline) private var pointsWidth = 38
 
     init(showsPoints: Bool, @ViewBuilder content: () -> TupleView<(Name, Track, Value, Points)>) {
         self.showsPoints = showsPoints
