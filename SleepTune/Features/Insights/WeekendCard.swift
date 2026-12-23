@@ -11,7 +11,7 @@ struct WeekendCard: View {
                 VStack(spacing: 0) {
                     Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: 0) {
                         GridRow {
-                            Color.clear.frame(height: 0)
+                            Text("")
                             Text("Weekdays")
                             Text("Weekends")
                         }

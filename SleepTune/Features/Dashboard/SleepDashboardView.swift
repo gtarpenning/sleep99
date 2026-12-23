@@ -50,10 +50,6 @@ struct SleepDashboardView: View {
                                     bodyModel: container.bodyViewModel)
                     .toolbarColorScheme(.dark, for: .navigationBar)
             }
-            .navigationDestination(for: AutoTag.self) { tag in
-                AutoTagDetailView(viewModel: container.insightsViewModel, tag: tag)
-                    .toolbarColorScheme(.dark, for: .navigationBar)
-            }
         }
         .sheet(isPresented: $showsCallout) {
             if let callout = viewModel.callout {

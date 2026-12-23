@@ -6,7 +6,7 @@ struct AutoTagChips: View {
 
     var body: some View {
         ForEach(viewModel.lastNightTags) { found in
-            NavigationLink(value: found.tag) {
+            NavigationLink(value: HomeRoute.autoTag(found.tag)) {
                 AutoTagChip(tag: found.tag, isRemoved: found.isRemoved)
             }
             .buttonStyle(.plain)

@@ -21,7 +21,7 @@ struct NightChart: View {
             if calendar.component(.hour, from: hour).isMultiple(of: 2) { hours.append(hour) }
             hour = hour.addingTimeInterval(3600)
         }
-        return hours.filter { (0.03...0.97).contains(timeline.fraction($0)) }
+        return hours.filter { (0.05...0.95).contains(timeline.fraction($0)) }
     }
 
     /// Lines on scales of their own can't share numbers at the side.

@@ -40,6 +40,8 @@ struct HomeDestinationView: View {
             MetricPage(metric: metric, category: category, viewModel: viewModel, insights: insights, bodyModel: bodyModel)
         case .insight(let behaviour):
             InsightDetailView(report: insights.report, behaviour: behaviour)
+        case .autoTag(let tag):
+            AutoTagDetailView(viewModel: insights, tag: tag)
         case .debt:
             SleepDebtPage(viewModel: viewModel)
         case .debtNights:
