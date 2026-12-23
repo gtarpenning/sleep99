@@ -23,7 +23,7 @@ final class HistoryBackfill {
     nonisolated static let medianCursorKey = "backfill.medianHRTopUpCursor"
     nonisolated static let workoutTopUpKey = "backfill.workoutTopUpDone"
     nonisolated static let hrvTopUpKey = "backfill.overnightHRVTopUpDone"
-    nonisolated static let eveningTopUpKey = "backfill.eveningTopUpDone"
+    nonisolated static let eveningTopUpKey = "backfill.forecastTopUpDone"
     nonisolated static let rescoreKey = "backfill.stressRescoreDone"
     /// The first day Health shared when it was last read; missing when it shared everything.
     nonisolated static let limitKey = "backfill.historyLimit"
@@ -155,7 +155,7 @@ final class HistoryBackfill {
         defaults.set(true, forKey: Self.hrvTopUpKey)
     }
 
-    /// One-time pass that adds the evening heart rate, which is not part of a score.
+    /// One-time pass that adds the evening heart rate and what the forecast learns from. Neither is part of a score.
     private func topUpEvenings() async {
         guard isComplete, !defaults.bool(forKey: Self.eveningTopUpKey), !Task.isCancelled,
               await healthKitClient.authorizationState() == .authorized else { return }

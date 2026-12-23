@@ -322,7 +322,7 @@ class HealthKitClient {
     }
 
     /// When a different watch model was first worn in the span, oldest first.
-    private func watchStarts(from start: Date, to end: Date) async throws -> [Date] {
+    func watchStarts(from start: Date, to end: Date) async throws -> [Date] {
         var starts: [Date] = [], until = end, current: String?
         // Someone who changes watches every day gets the last few; those are all that matter.
         while starts.count < 5 {

@@ -266,6 +266,13 @@
 		AAAA03A9000000000000A3A9 /* HistoryLimitCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03A9000000000000B3A9 /* HistoryLimitCard.swift */; };
 		AAAA03AA000000000000A3AA /* HistoryLimit.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03AA000000000000B3AA /* HistoryLimit.swift */; };
 		AAAA03AB000000000000A3AB /* HistoryLimitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03AB000000000000B3AB /* HistoryLimitTests.swift */; };
+		AAAA03AC000000000000A3AC /* ForecastNight.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03AC000000000000B3AC /* ForecastNight.swift */; };
+		AAAA03AD000000000000A3AD /* ForecastReadings.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03AD000000000000B3AD /* ForecastReadings.swift */; };
+		AAAA03AE000000000000A3AE /* HeartForecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03AE000000000000B3AE /* HeartForecast.swift */; };
+		AAAA03AF000000000000A3AF /* HeartForecaster.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03AF000000000000B3AF /* HeartForecaster.swift */; };
+		AAAA03B0000000000000A3B0 /* SmoothCurve.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03B0000000000000B3B0 /* SmoothCurve.swift */; };
+		AAAA03B1000000000000A3B1 /* HeartForecasterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03B1000000000000B3B1 /* HeartForecasterTests.swift */; };
+		AAAA03B2000000000000A3B2 /* SmoothCurveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03B2000000000000B3B2 /* SmoothCurveTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -566,6 +573,13 @@
 		BBBB03A9000000000000B3A9 /* HistoryLimitCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryLimitCard.swift; sourceTree = "<group>"; };
 		BBBB03AA000000000000B3AA /* HistoryLimit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryLimit.swift; sourceTree = "<group>"; };
 		BBBB03AB000000000000B3AB /* HistoryLimitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryLimitTests.swift; sourceTree = "<group>"; };
+		BBBB03AC000000000000B3AC /* ForecastNight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForecastNight.swift; sourceTree = "<group>"; };
+		BBBB03AD000000000000B3AD /* ForecastReadings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForecastReadings.swift; sourceTree = "<group>"; };
+		BBBB03AE000000000000B3AE /* HeartForecast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeartForecast.swift; sourceTree = "<group>"; };
+		BBBB03AF000000000000B3AF /* HeartForecaster.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeartForecaster.swift; sourceTree = "<group>"; };
+		BBBB03B0000000000000B3B0 /* SmoothCurve.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmoothCurve.swift; sourceTree = "<group>"; };
+		BBBB03B1000000000000B3B1 /* HeartForecasterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeartForecasterTests.swift; sourceTree = "<group>"; };
+		BBBB03B2000000000000B3B2 /* SmoothCurveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmoothCurveTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -593,6 +607,11 @@
 		A11A1A1A1A1A1A1A1A1A1A1A /* Analytics */ = {
 			isa = PBXGroup;
 			children = (
+				BBBB03B0000000000000B3B0 /* SmoothCurve.swift */,
+				BBBB03AF000000000000B3AF /* HeartForecaster.swift */,
+				BBBB03AE000000000000B3AE /* HeartForecast.swift */,
+				BBBB03AD000000000000B3AD /* ForecastReadings.swift */,
+				BBBB03AC000000000000B3AC /* ForecastNight.swift */,
 				BBBB039F000000000000B39F /* WakingSlice.swift */,
 				BBBB039D000000000000B39D /* WakingHeartModel.swift */,
 				BBBB039C000000000000B39C /* EveningHistory.swift */,
@@ -883,6 +902,8 @@
 		CD291F50BE4CB28EF8E5E9D9 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				BBBB03B2000000000000B3B2 /* SmoothCurveTests.swift */,
+				BBBB03B1000000000000B3B1 /* HeartForecasterTests.swift */,
 				BBBB03AB000000000000B3AB /* HistoryLimitTests.swift */,
 				BBBB03A3000000000000B3A3 /* WakingHeartTests.swift */,
 				BBBB03A2000000000000B3A2 /* EveningHistoryTests.swift */,
@@ -1276,6 +1297,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AAAA03B2000000000000A3B2 /* SmoothCurveTests.swift in Sources */,
+				AAAA03B1000000000000A3B1 /* HeartForecasterTests.swift in Sources */,
 				AAAA03AB000000000000A3AB /* HistoryLimitTests.swift in Sources */,
 				AAAA03A3000000000000A3A3 /* WakingHeartTests.swift in Sources */,
 				AAAA03A2000000000000A3A2 /* EveningHistoryTests.swift in Sources */,
@@ -1322,6 +1345,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AAAA03B0000000000000A3B0 /* SmoothCurve.swift in Sources */,
+				AAAA03AF000000000000A3AF /* HeartForecaster.swift in Sources */,
+				AAAA03AE000000000000A3AE /* HeartForecast.swift in Sources */,
+				AAAA03AD000000000000A3AD /* ForecastReadings.swift in Sources */,
+				AAAA03AC000000000000A3AC /* ForecastNight.swift in Sources */,
 				AAAA03AA000000000000A3AA /* HistoryLimit.swift in Sources */,
 				AAAA03A9000000000000A3A9 /* HistoryLimitCard.swift in Sources */,
 				AAAA03A8000000000000A3A8 /* EveningText.swift in Sources */,

@@ -647,8 +647,10 @@ final class DashboardViewModel {
     private func loadEvening() async {
         let night = selectedDate.startOfDay
         let heart = try? await healthKitClient.wakingHeart(for: night, through: night)
-        let found = await Task.detached(priority: .userInitiated) { heart?.evening(before: night) }.value
-        if let found { try? await nightStore.update(key: DayKey.string(for: night)) { $0.metrics[NightSummary.eveningRiseKey] = found.difference } }
+        let (found, known) = await Task.detached(priority: .userInitiated) {
+            (heart?.evening(before: night), heart.map { EveningHistory.metrics($0, before: night) } ?? [:])
+        }.value
+        if !known.isEmpty { try? await nightStore.update(key: DayKey.string(for: night)) { $0.metrics.merge(known) { $1 } } }
         let count = EveningOutlook.nights + NightBaseline.nights
         let past = ((try? await nightStore.latest(count + 1, endingAt: night)) ?? []).filter { $0.night < night }
         let tonight = await eveningSoFar()
