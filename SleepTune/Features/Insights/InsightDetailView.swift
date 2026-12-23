@@ -4,6 +4,7 @@ import SwiftUI
 struct InsightDetailView: View {
     let report: InsightReport
     let behaviour: InsightBehaviour
+    var kind = NightKind.all
 
     private var entry: InsightReport.Entry? { report.entry(for: behaviour) }
 
@@ -15,7 +16,7 @@ struct InsightDetailView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         NightDotPlot(plot: report.plot(behaviour, insight.metric), insight: insight, showsAxis: true)
                         Text(report.plot(behaviour, insight.metric).lastNight == nil
-                             ? "Each dot is a night." : "Each dot is a night. The ring is last night.")
+                             ? "Each dot is a \(kind.night)." : "Each dot is a \(kind.night). The ring is last night.")
                             .font(.footnote)
                             .foregroundStyle(DS.textSecondary)
                     }

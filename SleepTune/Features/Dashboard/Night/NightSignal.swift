@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 /// The lines that can be laid over the sleep stages.
 enum NightSignal: String, CaseIterable, Identifiable, Sendable {
@@ -6,12 +6,20 @@ enum NightSignal: String, CaseIterable, Identifiable, Sendable {
 
     var id: Self { self }
 
-    /// The point worth naming: the lowest heart rate, the highest HRV.
-    func highlight(in curve: SignalCurve) -> SignalCurve.Point? {
+    var color: Color {
         switch self {
-        case .heartRate: curve.lowest
-        case .hrv: curve.highest
-        case .breathing: nil
+        case .heartRate: DS.pulse
+        case .hrv: DS.green
+        case .breathing: DS.breath
+        }
+    }
+
+    /// The value as the rest of the app writes it.
+    func text(_ value: Double) -> String {
+        switch self {
+        case .heartRate: HomeMetric.medianHR.text(value)
+        case .hrv: HomeMetric.overnightHRV.text(value)
+        case .breathing: HomeMetric.breathing.text(value)
         }
     }
 }

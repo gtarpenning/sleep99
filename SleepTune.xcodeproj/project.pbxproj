@@ -114,7 +114,6 @@
 		AAAA030A000000000000A30A /* AutoTagChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB030A000000000000A30A /* AutoTagChip.swift */; };
 		AAAA030B000000000000A30B /* AutoTagDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB030B000000000000A30B /* AutoTagDetailView.swift */; };
 		AAAA030C000000000000A30C /* AutoTagSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB030C000000000000A30C /* AutoTagSettingsSection.swift */; };
-		AAAA030D000000000000A30D /* BeforeLastNightView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB030D000000000000A30D /* BeforeLastNightView.swift */; };
 		AAAA030E000000000000A30E /* InsightCountdownView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB030E000000000000A30E /* InsightCountdownView.swift */; };
 		AAAA030F000000000000A30F /* InsightDetailHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB030F000000000000A30F /* InsightDetailHeader.swift */; };
 		AAAA0310000000000000A310 /* InsightDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0310000000000000A310 /* InsightDetailView.swift */; };
@@ -207,7 +206,6 @@
 		AAAA036B000000000000A36B /* ScoreDial.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB036B000000000000B36B /* ScoreDial.swift */; };
 		AAAA036C000000000000A36C /* StressStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB036C000000000000B36C /* StressStrip.swift */; };
 		AAAA036D000000000000A36D /* StressTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB036D000000000000B36D /* StressTile.swift */; };
-		AAAA036E000000000000A36E /* StagesWithSignal.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB036E000000000000B36E /* StagesWithSignal.swift */; };
 		AAAA036F000000000000A36F /* StressHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB036F000000000000B36F /* StressHistory.swift */; };
 		AAAA0370000000000000A370 /* FlowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0370000000000000B370 /* FlowLayout.swift */; };
 		AAAA0371000000000000A371 /* NightCalloutPill.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0371000000000000B371 /* NightCalloutPill.swift */; };
@@ -290,6 +288,18 @@
 		AAAA03C2000000000000A3C2 /* TonightForecastTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03C2000000000000B3C2 /* TonightForecastTests.swift */; };
 		AAAA03C4000000000000A3C4 /* SidewaysDrag.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03C4000000000000B3C4 /* SidewaysDrag.swift */; };
 		AAAA03C5000000000000A3C5 /* SidewaysDragKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03C5000000000000B3C5 /* SidewaysDragKey.swift */; };
+		AAAA03C6000000000000A3C6 /* LabelSpot.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03C6000000000000B3C6 /* LabelSpot.swift */; };
+		AAAA03C7000000000000A3C7 /* NightLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03C7000000000000B3C7 /* NightLine.swift */; };
+		AAAA03C8000000000000A3C8 /* NightReadout.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03C8000000000000B3C8 /* NightReadout.swift */; };
+		AAAA03C9000000000000A3C9 /* ScrubRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03C9000000000000B3C9 /* ScrubRule.swift */; };
+		AAAA03CA000000000000A3CA /* StagesWithSignals.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03CA000000000000B3CA /* StagesWithSignals.swift */; };
+		AAAA03CB000000000000A3CB /* ImpactText.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03CB000000000000B3CB /* ImpactText.swift */; };
+		AAAA03CC000000000000A3CC /* ImpactScale.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03CC000000000000B3CC /* ImpactScale.swift */; };
+		AAAA03CD000000000000A3CD /* AutoTagChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03CD000000000000B3CD /* AutoTagChips.swift */; };
+		AAAA03CE000000000000A3CE /* NightKindPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03CE000000000000B3CE /* NightKindPicker.swift */; };
+		AAAA03CF000000000000A3CF /* WeekendCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03CF000000000000B3CF /* WeekendCard.swift */; };
+		AAAA03D0000000000000A3D0 /* NightKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03D0000000000000B3D0 /* NightKind.swift */; };
+		AAAA03D1000000000000A3D1 /* WeekendComparison.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03D1000000000000B3D1 /* WeekendComparison.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -438,7 +448,6 @@
 		BBBB030A000000000000A30A /* AutoTagChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoTagChip.swift; sourceTree = "<group>"; };
 		BBBB030B000000000000A30B /* AutoTagDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoTagDetailView.swift; sourceTree = "<group>"; };
 		BBBB030C000000000000A30C /* AutoTagSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoTagSettingsSection.swift; sourceTree = "<group>"; };
-		BBBB030D000000000000A30D /* BeforeLastNightView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeforeLastNightView.swift; sourceTree = "<group>"; };
 		BBBB030E000000000000A30E /* InsightCountdownView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightCountdownView.swift; sourceTree = "<group>"; };
 		BBBB030F000000000000A30F /* InsightDetailHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightDetailHeader.swift; sourceTree = "<group>"; };
 		BBBB0310000000000000A310 /* InsightDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightDetailView.swift; sourceTree = "<group>"; };
@@ -531,7 +540,6 @@
 		BBBB036B000000000000B36B /* ScoreDial.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreDial.swift; sourceTree = "<group>"; };
 		BBBB036C000000000000B36C /* StressStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StressStrip.swift; sourceTree = "<group>"; };
 		BBBB036D000000000000B36D /* StressTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StressTile.swift; sourceTree = "<group>"; };
-		BBBB036E000000000000B36E /* StagesWithSignal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StagesWithSignal.swift; sourceTree = "<group>"; };
 		BBBB036F000000000000B36F /* StressHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StressHistory.swift; sourceTree = "<group>"; };
 		BBBB0370000000000000B370 /* FlowLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowLayout.swift; sourceTree = "<group>"; };
 		BBBB0371000000000000B371 /* NightCalloutPill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightCalloutPill.swift; sourceTree = "<group>"; };
@@ -614,6 +622,18 @@
 		BBBB03C2000000000000B3C2 /* TonightForecastTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonightForecastTests.swift; sourceTree = "<group>"; };
 		BBBB03C4000000000000B3C4 /* SidewaysDrag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidewaysDrag.swift; sourceTree = "<group>"; };
 		BBBB03C5000000000000B3C5 /* SidewaysDragKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidewaysDragKey.swift; sourceTree = "<group>"; };
+		BBBB03C6000000000000B3C6 /* LabelSpot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelSpot.swift; sourceTree = "<group>"; };
+		BBBB03C7000000000000B3C7 /* NightLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightLine.swift; sourceTree = "<group>"; };
+		BBBB03C8000000000000B3C8 /* NightReadout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightReadout.swift; sourceTree = "<group>"; };
+		BBBB03C9000000000000B3C9 /* ScrubRule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrubRule.swift; sourceTree = "<group>"; };
+		BBBB03CA000000000000B3CA /* StagesWithSignals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StagesWithSignals.swift; sourceTree = "<group>"; };
+		BBBB03CB000000000000B3CB /* ImpactText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImpactText.swift; sourceTree = "<group>"; };
+		BBBB03CC000000000000B3CC /* ImpactScale.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImpactScale.swift; sourceTree = "<group>"; };
+		BBBB03CD000000000000B3CD /* AutoTagChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoTagChips.swift; sourceTree = "<group>"; };
+		BBBB03CE000000000000B3CE /* NightKindPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightKindPicker.swift; sourceTree = "<group>"; };
+		BBBB03CF000000000000B3CF /* WeekendCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekendCard.swift; sourceTree = "<group>"; };
+		BBBB03D0000000000000B3D0 /* NightKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightKind.swift; sourceTree = "<group>"; };
+		BBBB03D1000000000000B3D1 /* WeekendComparison.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekendComparison.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1013,6 +1033,7 @@
 		E03BE9C58E12C5439EF27278 /* Utilities */ = {
 			isa = PBXGroup;
 			children = (
+				BBBB03CC000000000000B3CC /* ImpactScale.swift */,
 				BBBB0367000000000000B367 /* CloseButton.swift */,
 				F5720957FC44A822DEBC8BBD /* Color+Score.swift */,
 				4D3D13426CC3E44970A750B2 /* Date+StartOfDay.swift */,
@@ -1026,6 +1047,8 @@
 		CCCC0300000000000000A300 /* Insights */ = {
 			isa = PBXGroup;
 			children = (
+				BBBB03D1000000000000B3D1 /* WeekendComparison.swift */,
+				BBBB03D0000000000000B3D0 /* NightKind.swift */,
 				BBBB0300000000000000A300 /* InsightNight.swift */,
 				BBBB0301000000000000A301 /* EffectEstimator.swift */,
 				BBBB0302000000000000A302 /* AutoTag.swift */,
@@ -1043,13 +1066,15 @@
 		CCCC0301000000000000A301 /* Insights */ = {
 			isa = PBXGroup;
 			children = (
+				BBBB03CF000000000000B3CF /* WeekendCard.swift */,
+				BBBB03CE000000000000B3CE /* NightKindPicker.swift */,
+				BBBB03CD000000000000B3CD /* AutoTagChips.swift */,
 				BBBB03A9000000000000B3A9 /* HistoryLimitCard.swift */,
 				BBBB0381000000000000B381 /* IconRow.swift */,
 				CCCC0375000000000000C375 /* Body */,
 				BBBB030A000000000000A30A /* AutoTagChip.swift */,
 				BBBB030B000000000000A30B /* AutoTagDetailView.swift */,
 				BBBB030C000000000000A30C /* AutoTagSettingsSection.swift */,
-				BBBB030D000000000000A30D /* BeforeLastNightView.swift */,
 				BBBB030E000000000000A30E /* InsightCountdownView.swift */,
 				BBBB030F000000000000A30F /* InsightDetailHeader.swift */,
 				BBBB0310000000000000A310 /* InsightDetailView.swift */,
@@ -1110,6 +1135,8 @@
 				BBBB032E000000000000B32E /* FactCard.swift */,
 				BBBB032D000000000000B32D /* DisclosureChevron.swift */,
 				BBBB032C000000000000B32C /* DetailPage.swift */,
+				BBBB03C5000000000000B3C5 /* SidewaysDragKey.swift */,
+				BBBB03C4000000000000B3C4 /* SidewaysDrag.swift */,
 				BBBB032B000000000000B32B /* DaySwipe.swift */,
 				BBBB032A000000000000B32A /* DayArrowButton.swift */,
 				BBBB0329000000000000B329 /* BigValue.swift */,
@@ -1133,7 +1160,11 @@
 		CCCC0342000000000000C342 /* Night */ = {
 			isa = PBXGroup;
 			children = (
-				BBBB036E000000000000B36E /* StagesWithSignal.swift */,
+				BBBB03CA000000000000B3CA /* StagesWithSignals.swift */,
+				BBBB03C9000000000000B3C9 /* ScrubRule.swift */,
+				BBBB03C8000000000000B3C8 /* NightReadout.swift */,
+				BBBB03C7000000000000B3C7 /* NightLine.swift */,
+				BBBB03C6000000000000B3C6 /* LabelSpot.swift */,
 				BBBB034C000000000000B34C /* StageTotals.swift */,
 				BBBB034B000000000000B34B /* StageLegend.swift */,
 				BBBB034A000000000000B34A /* StageLanes.swift */,
@@ -1151,6 +1182,7 @@
 		CCCC034D000000000000C34D /* Score */ = {
 			isa = PBXGroup;
 			children = (
+				BBBB03CB000000000000B3CB /* ImpactText.swift */,
 				BBBB0353000000000000B353 /* ScorePage.swift */,
 				BBBB0352000000000000B352 /* ScoreCard.swift */,
 				BBBB0351000000000000B351 /* PointsBar.swift */,
@@ -1216,8 +1248,6 @@
 		CCCC03B6000000000000C3B6 /* Forecast */ = {
 			isa = PBXGroup;
 			children = (
-				BBBB03C5000000000000B3C5 /* SidewaysDragKey.swift */,
-				BBBB03C4000000000000B3C4 /* SidewaysDrag.swift */,
 				BBBB03BE000000000000B3BE /* TonightPage.swift */,
 				BBBB03BD000000000000B3BD /* TonightCard.swift */,
 				BBBB03BC000000000000B3BC /* ForecastTile.swift */,
@@ -1406,6 +1436,18 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AAAA03D1000000000000A3D1 /* WeekendComparison.swift in Sources */,
+				AAAA03D0000000000000A3D0 /* NightKind.swift in Sources */,
+				AAAA03CF000000000000A3CF /* WeekendCard.swift in Sources */,
+				AAAA03CE000000000000A3CE /* NightKindPicker.swift in Sources */,
+				AAAA03CD000000000000A3CD /* AutoTagChips.swift in Sources */,
+				AAAA03CC000000000000A3CC /* ImpactScale.swift in Sources */,
+				AAAA03CB000000000000A3CB /* ImpactText.swift in Sources */,
+				AAAA03CA000000000000A3CA /* StagesWithSignals.swift in Sources */,
+				AAAA03C9000000000000A3C9 /* ScrubRule.swift in Sources */,
+				AAAA03C8000000000000A3C8 /* NightReadout.swift in Sources */,
+				AAAA03C7000000000000A3C7 /* NightLine.swift in Sources */,
+				AAAA03C6000000000000A3C6 /* LabelSpot.swift in Sources */,
 				AAAA03C5000000000000A3C5 /* SidewaysDragKey.swift in Sources */,
 				AAAA03C4000000000000A3C4 /* SidewaysDrag.swift in Sources */,
 				AAAA03C0000000000000A3C0 /* TonightForecast.swift in Sources */,
@@ -1475,7 +1517,6 @@
 				AAAA0371000000000000A371 /* NightCalloutPill.swift in Sources */,
 				AAAA0370000000000000A370 /* FlowLayout.swift in Sources */,
 				AAAA036F000000000000A36F /* StressHistory.swift in Sources */,
-				AAAA036E000000000000A36E /* StagesWithSignal.swift in Sources */,
 				AAAA036D000000000000A36D /* StressTile.swift in Sources */,
 				AAAA036C000000000000A36C /* StressStrip.swift in Sources */,
 				AAAA036B000000000000A36B /* ScoreDial.swift in Sources */,
@@ -1574,7 +1615,6 @@
 				AAAA030A000000000000A30A /* AutoTagChip.swift in Sources */,
 				AAAA030B000000000000A30B /* AutoTagDetailView.swift in Sources */,
 				AAAA030C000000000000A30C /* AutoTagSettingsSection.swift in Sources */,
-				AAAA030D000000000000A30D /* BeforeLastNightView.swift in Sources */,
 				AAAA030E000000000000A30E /* InsightCountdownView.swift in Sources */,
 				AAAA030F000000000000A30F /* InsightDetailHeader.swift in Sources */,
 				AAAA0310000000000000A310 /* InsightDetailView.swift in Sources */,

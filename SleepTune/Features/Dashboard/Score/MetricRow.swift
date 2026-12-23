@@ -13,15 +13,13 @@ struct MetricRow: View {
             Text(reading.text)
                 .font(.callout.weight(.semibold))
                 .foregroundStyle(reading.tone.color)
-            Text(reading.pointsLost > 0 ? "−\(reading.pointsLost)" : "·")
-                .font(.subheadline.weight(reading.pointsLost >= 5 ? .semibold : .regular))
-                .foregroundStyle(reading.pointsLost > 0 ? DS.textPrimary : DS.textTertiary)
+            ImpactText(reading: reading)
         }
         .frame(minHeight: 48)
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(reading.metric.name), \(reading.text)")
-        .accessibilityValue(reading.standing + (reading.pointsLost > 0 ? ", \(reading.pointsLost) points lost" : ""))
+        .accessibilityValue(reading.standing + (reading.pointsPossible > 0 ? ", impact minus \(reading.pointsLost) points" : ""))
         .accessibilityAddTraits(.isButton)
     }
 }

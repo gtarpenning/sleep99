@@ -46,4 +46,53 @@ final class NightTimelineTests: XCTestCase {
         XCTAssertEqual(through.map(\.value).max(), 150)
         XCTAssertEqual(curve.points(through: nil), curve.points)
     }
+
+    func testReadsTheLineAtAMomentButNotAcrossAGap() throws {
+        let interval = DateInterval(start: at(0), end: at(200))
+        let rising = stride(from: 0.0, to: 200, by: 1).filter { !(80...120).contains($0) }.map { SleepChartPoint(date: at($0), value: 40 + $0 / 10) }
+        let curve = SignalCurve(series: SleepChartSeries(title: "", unit: "", points: rising), interval: interval)
+        XCTAssertEqual(try XCTUnwrap(curve.value(at: 0.25)), 45, accuracy: 0.3)
+        XCTAssertNil(curve.value(at: 0.5))
+        XCTAssertNotNil(curve.value(at: 0))
+        XCTAssertNotNil(curve.value(at: 1))
+        XCTAssertNil(SignalCurve(series: nil, interval: interval).value(at: 0.5))
+        // Exactly the reading that is named, where it is named.
+        let lowest = try XCTUnwrap(curve.lowest)
+        XCTAssertEqual(curve.value(at: lowest.fraction, through: lowest), lowest.value)
+    }
+
+    func testAverageIsTheOneTheAppShowsAndIsAlwaysInRange() throws {
+        let interval = DateInterval(start: at(0), end: at(100))
+        let points = stride(from: 0.0, to: 100, by: 1).map { SleepChartPoint(date: at($0), value: $0 < 10 ? 90 : 50) }
+        let series = SleepChartSeries(title: "", unit: "", points: points)
+        XCTAssertEqual(NightLine(.breathing, series: series, in: interval, average: nil)?.average, 50)
+        let line = try XCTUnwrap(NightLine(.breathing, series: series, in: interval, average: 44))
+        XCTAssertEqual(line.range.lowerBound, 44)
+        XCTAssertNil(NightLine(.hrv, series: SleepChartSeries(title: "", unit: "", points: [points[0]]), in: interval, average: 50))
+    }
+
+    func testStageAtAMoment() throws {
+        let night = try XCTUnwrap(NightTimeline(stages: [sample(.asleepCore, 0, 40), sample(.asleepDeep, 40, 90)]))
+        XCTAssertEqual(night.stage(at: at(39)), .asleepCore)
+        XCTAssertEqual(night.stage(at: at(40)), .asleepDeep)
+        XCTAssertEqual(night.stage(at: night.date(at: 1)), .asleepDeep)
+    }
+
+    func testLabelKeepsClearOfTheCurveAndOtherLabels() {
+        let size = CGSize(width: 300, height: 100), label = CGSize(width: 40, height: 14)
+        func spot(_ curve: [CGPoint], _ taken: CGRect? = nil, y: Double = 50) -> CGRect {
+            LabelSpot.quietest(for: label, at: y, in: size, avoiding: curve, and: taken)
+        }
+        XCTAssertGreaterThan(spot([]).minX, 200)
+        XCTAssertGreaterThan(spot([CGPoint(x: 280, y: 40)]).minY, 50)
+        XCTAssertLessThan(spot([CGPoint(x: 280, y: 40), CGPoint(x: 280, y: 60)]).minX, 100)
+        XCTAssertLessThan(spot([], CGRect(x: 240, y: 20, width: 60, height: 60)).minX, 100)
+        XCTAssertGreaterThan(spot([], y: 5).minY, 5)
+    }
+
+    func testImpactRunsFromNothingToFull() {
+        XCTAssertEqual(ImpactScale.share(0), 0)
+        XCTAssertEqual(ImpactScale.share(6), 0.5)
+        XCTAssertEqual(ImpactScale.share(40), 1)
+    }
 }

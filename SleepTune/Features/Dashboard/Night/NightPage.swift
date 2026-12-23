@@ -1,21 +1,21 @@
 import SwiftUI
 
-/// The night picture opened up: any signal over the stages, how long each stage
-/// lasted, and the times around it.
+/// The night picture opened up: all signals or one of them over the stages, how
+/// long each stage lasted, and the times around it.
 struct NightPage: View {
     let viewModel: DashboardViewModel
-    @State private var signal = NightSignal.heartRate
-
-    private var available: [NightSignal] { NightSignal.allCases.filter { series($0) != nil } }
+    /// Nil for all of them.
+    @State private var signal: NightSignal?
 
     var body: some View {
         DetailPage(title: "\(viewModel.selectedDate.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))") {
             if let timeline = NightTimeline(stages: viewModel.lastNightStages) {
-                NightChart(timeline: timeline, signal: signal,
-                           curve: SignalCurve(series: series(signal), interval: timeline.interval))
-                if available.count > 1 {
+                let lines = viewModel.nightLines(in: timeline.interval)
+                NightChart(timeline: timeline, lines: lines.filter { signal == nil || $0.signal == signal })
+                if lines.count > 1 {
                     Picker("Signal", selection: $signal) {
-                        ForEach(available) { Text($0.rawValue).tag($0) }
+                        Text("All").tag(NightSignal?.none)
+                        ForEach(lines) { Text($0.signal.rawValue).tag(NightSignal?.some($0.signal)) }
                     }
                     .pickerStyle(.segmented)
                 }
@@ -28,14 +28,6 @@ struct NightPage: View {
                     }
                 }
             }
-        }
-    }
-
-    private func series(_ signal: NightSignal) -> SleepChartSeries? {
-        switch signal {
-        case .heartRate: viewModel.lastNightHeartRateSeries
-        case .hrv: viewModel.lastNightHRVSeries
-        case .breathing: viewModel.lastNightRespiratoryRateSeries
         }
     }
 

@@ -1,16 +1,16 @@
 import SwiftUI
 
 /// The whole night in one picture: heart rate over the sleep stages, its lowest
-/// point named. Opens `NightPage`.
+/// point and its average named. Opens `NightPage`.
 struct NightCard: View {
     let timeline: NightTimeline
-    let heartRate: SignalCurve
+    let heartRate: NightLine?
 
     var body: some View {
         NavigationLink(value: HomeRoute.night) {
             VStack(spacing: 8) {
-                if heartRate.points.count > 1 {
-                    StagesWithSignal(timeline: timeline, curve: heartRate, highlight: heartRate.lowest, laneHeight: 23, spacing: 5)
+                if let heartRate {
+                    StagesWithSignals(timeline: timeline, lines: [heartRate], laneHeight: 23, spacing: 5, namesAverage: true)
                         .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 } else {
                     StageLanes(timeline: timeline)

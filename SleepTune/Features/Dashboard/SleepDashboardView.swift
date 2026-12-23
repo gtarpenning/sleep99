@@ -22,6 +22,7 @@ struct SleepDashboardView: View {
                     ScrollView {
                         HomeContentView(
                             viewModel: viewModel,
+                            insights: container.insightsViewModel,
                             tagStore: container.tagStore,
                             ratingStore: container.subjectiveRatingStore,
                             onShiftDay: viewModel.shiftDay,

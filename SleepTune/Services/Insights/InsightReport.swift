@@ -31,13 +31,16 @@ struct InsightReport: Sendable {
 
     let nights: [InsightNight]
     let entries: [Entry]
+    /// Weekends against weekdays. Kept out of `entries`: it isn't something one does.
+    let weekend: Entry?
     private let did: [InsightBehaviour: [Bool?]]
 
     static let empty = InsightReport(nights: [], tags: [], rules: AutoTagRules())
 
-    /// `tags` pairs each user tag with the `DayKey`s it was set on.
-    init(nights allNights: [InsightNight], tags: [(tag: SleepTag, days: Set<String>)], rules: AutoTagRules) {
-        let nights = Array(allNights.suffix(Self.historyNights))
+    /// `tags` pairs each user tag with the `DayKey`s it was set on. Only nights of
+    /// `kind` are compared, but what counts as a big day is still judged by all of them.
+    init(nights allNights: [InsightNight], tags: [(tag: SleepTag, days: Set<String>)], rules: AutoTagRules, kind: NightKind = .all) {
+        var nights = Array(allNights.suffix(Self.historyNights))
         let keys = nights.map { DayKey.string(for: $0.date) }
         var behaviours: [(InsightBehaviour, [Bool?])] = rules.active.map { tag in
             // Limits look back past the nights that are compared.
@@ -49,23 +52,45 @@ struct InsightReport: Sendable {
             behaviours.append((.tag(tag), keys.indices.map { $0 < first ? nil : days.contains(keys[$0]) }))
         }
 
+        let kept = nights.indices.filter { kind.includes(nights[$0]) }
+        nights = kept.map { nights[$0] }
+        behaviours = behaviours.map { behaviour, did in (behaviour, kept.map { did[$0] }) }
+
         let found = Self.heldInsights(for: behaviours, nights: nights)
+        entries = behaviours
+            .compactMap { Self.entry($0, did: $1, found: found) }
+            .sorted { Self.rank($0) < Self.rank($1) }
+
+        let isWeekend = nights.map { Optional($0.isWeekend) }
+        if Set(isWeekend).count == 2 {
+            // Asked on its own, so the answers above don't depend on it. The night's
+            // own weekend flag would explain everything there is to find.
+            let unmarked = nights.map { night in
+                var night = night
+                night.isWeekend = false
+                return night
+            }
+            weekend = Self.entry(.weekend, did: isWeekend, found: Self.heldInsights(for: [(.weekend, isWeekend)], nights: unmarked))
+            behaviours.append((.weekend, isWeekend))
+        } else {
+            weekend = nil
+        }
         self.nights = nights
         did = Dictionary(uniqueKeysWithValues: behaviours)
-        entries = behaviours.compactMap { behaviour, did -> Entry? in
-            let with = did.count { $0 == true }, without = did.count { $0 == false }
-            guard with > 0 else { return nil }
-            let mine = found.filter { $0.behaviour == behaviour }
-            return Entry(
-                behaviour: behaviour,
-                insights: mine.enumerated()
-                    .sorted { Self.rank($0.element, $0.offset) < Self.rank($1.element, $1.offset) }
-                    .map(\.element),
-                nightsWith: with,
-                nightsMissing: max(0, InsightEngine.minimumNights - min(with, without))
-            )
-        }
-        .sorted { Self.rank($0) < Self.rank($1) }
+    }
+
+    private static func entry(_ behaviour: InsightBehaviour, did: [Bool?], found: [Insight<InsightBehaviour>]) -> Entry? {
+        let with = did.count { $0 == true }, without = did.count { $0 == false }
+        guard with > 0 else { return nil }
+        let mine = found.filter { $0.behaviour == behaviour }
+        return Entry(
+            behaviour: behaviour,
+            insights: mine.enumerated()
+                .sorted { rank($0.element, $0.offset) < rank($1.element, $1.offset) }
+                .map(\.element),
+            nightsWith: with,
+            nightsMissing: max(0, InsightEngine.minimumNights - min(with, without))
+        )
     }
 
     /// The best thing to put in front of someone: clear, and news to them.
@@ -81,7 +106,7 @@ struct InsightReport: Sendable {
     }
 
     func entry(for behaviour: InsightBehaviour) -> Entry? {
-        entries.first { $0.behaviour == behaviour }
+        behaviour == .weekend ? weekend : entries.first { $0.behaviour == behaviour }
     }
 
     func plot(_ behaviour: InsightBehaviour, _ metric: InsightMetric) -> NightPlot {

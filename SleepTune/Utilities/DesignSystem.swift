@@ -49,6 +49,9 @@ enum DS {
     // MARK: Heart rate, from low to high
     static let pulse  = hex("#FF7A6B")
 
+    // MARK: Breathing, light enough to stand out from the blue sleep stages
+    static let breath = hex("#7CC4FF")
+
     // MARK: Chart parts that aren't data
     static let track      = hex("#2A2A3C")
     static let usualRange = hex("#4A4A68")
@@ -74,6 +77,12 @@ enum DS {
         case 55..<70: return "Fair"
         default:      return "Poor"
         }
+    }
+
+    /// What points off a score look like: green for none, over yellow, to red for many.
+    static func impact(_ points: Int) -> Color {
+        let (none, most) = (136.0, 3.0)
+        return Color(hue: (none + (most - none) * ImpactScale.share(points)) / 360, saturation: 0.75, brightness: 1)
     }
 
     // MARK: Sleep Stage Colors

@@ -46,6 +46,42 @@ final class InsightEngineTests: XCTestCase {
         XCTAssertNotEqual(report.entry(for: .tag(drinks))?.confidence, .clear)
     }
 
+    func testWeekendsAreComparedWithWeekdays() throws {
+        let data = nights(200) { _, night in
+            night.values[.sleepingHR] = 55 + (night.isWeekend ? 5 : 0) + self.rng.gaussian() * 2
+            night.values[.hrv] = 50 + self.rng.gaussian() * 5
+            night.bedtime = night.isWeekend ? 1 : -1
+        }
+        let report = InsightReport(nights: data, tags: [], rules: AutoTagRules())
+        let insight = try XCTUnwrap(report.entry(for: .weekend)?.headline)
+        XCTAssertEqual(insight.metric, .sleepingHR)
+        XCTAssertEqual(insight.confidence, .clear)
+        XCTAssertEqual(insight.headline, "Higher heart rate on weekends")
+        XCTAssertEqual(insight.effect.delta, 5, accuracy: 1)
+        XCTAssertFalse(report.entries.contains { $0.behaviour == .weekend })
+
+        let rows = try XCTUnwrap(WeekendComparison(report)).rows
+        XCTAssertEqual(rows.map(\.name), ["Asleep by", "Heart rate", "HRV"])
+        XCTAssertEqual(rows.map(\.isGood), [nil, false, nil])
+        XCTAssertNil(InsightReport(nights: data, tags: [], rules: AutoTagRules(), kind: .weekdays).weekend)
+    }
+
+    func testOneKindOfNightOnItsOwn() throws {
+        // Drinks only do something on weekdays.
+        let data = nights(300) { i, night in
+            night.values[.sleepingHR] = 55 + (i % 3 == 0 && !night.isWeekend ? 6 : 0) + self.rng.gaussian() * 2
+        }
+        let tagged = days(data) { $0 % 3 == 0 }
+        func report(_ kind: NightKind) -> InsightReport {
+            InsightReport(nights: data, tags: [(drinks, tagged)], rules: AutoTagRules(), kind: kind)
+        }
+        XCTAssertEqual(report(.weekdays).entry(for: .tag(drinks))?.confidence, .clear)
+        XCTAssertNotEqual(report(.weekends).entry(for: .tag(drinks))?.confidence, .clear)
+        XCTAssertEqual(report(.weekdays).nights.count + report(.weekends).nights.count, report(.all).nights.count)
+        // Friday and Saturday nights end on a Saturday or Sunday.
+        XCTAssertEqual(Set(report(.weekends).nights.map { Calendar.current.component(.weekday, from: $0.date) }), [1, 7])
+    }
+
     func testPlaceboTagsAreRarelyClear() {
         var clear = 0
         for _ in 0..<60 {

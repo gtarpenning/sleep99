@@ -136,6 +136,7 @@ extension InsightBehaviour {
         switch self {
         case .auto(let tag): tag.name
         case .tag(let tag): tag.name
+        case .weekend: "Weekends"
         }
     }
 
@@ -143,6 +144,7 @@ extension InsightBehaviour {
         switch self {
         case .auto(let tag): tag.icon
         case .tag(let tag): tag.name.localizedStandardContains("drink") ? "wineglass" : "tag"
+        case .weekend: "calendar"
         }
     }
 
@@ -156,8 +158,12 @@ extension InsightBehaviour {
         case .auto(.lateBedtime): "late bedtimes"
         // Only an ordinary capital is dropped: "Drinks" but not "CBD".
         case .tag(let tag): tag.name.dropFirst().contains(where: \.isUppercase) ? tag.name : tag.name.lowercased()
+        case .weekend: "weekends"
         }
     }
+
+    /// "after drinks", "on weekends"
+    var when: String { self == .weekend ? "on weekends" : "after \(plural)" }
 
     /// Row labels of the dot plot.
     var withLabel: String {
@@ -170,6 +176,7 @@ extension InsightBehaviour {
         case .auto(.lateBedtime): "Usual time"
         case .auto: "Other days"
         case .tag: "Without"
+        case .weekend: "Weekdays"
         }
     }
 }
@@ -184,9 +191,9 @@ extension Insight<InsightBehaviour> {
     var headline: String {
         let change = metric.change(up: effect.delta > 0)
         switch confidence {
-        case .clear: return "\(change) after \(behaviour.plural)"
-        case .early: return "Maybe \(change.first?.lowercased() ?? "")\(change.dropFirst()) after \(behaviour.plural)"
-        case .learning: return "No change seen after \(behaviour.plural)"
+        case .clear: return "\(change) \(behaviour.when)"
+        case .early: return "Maybe \(change.first?.lowercased() ?? "")\(change.dropFirst()) \(behaviour.when)"
+        case .learning: return "No change seen \(behaviour.when)"
         }
     }
 
@@ -211,7 +218,7 @@ extension NightPlot {
         case .above: "above"
         case .below: "below"
         }
-        let others = lastNight.did ? "your other nights after \(behaviour.plural)" : "most nights without"
+        let others = lastNight.did ? "your other nights \(behaviour.when)" : behaviour == .weekend ? "most weekdays" : "most nights without"
         return "Last night \(metric.valueText(lastNight.value)), \(place) \(others)"
     }
 }

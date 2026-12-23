@@ -9,6 +9,7 @@ enum HomeRoute: Hashable {
     case forecast
     case metric(HomeMetric, SleepIndicatorCategory)
     case insight(InsightBehaviour)
+    case autoTag(AutoTag)
     case debt
     case debtNights
     case bestBedtime

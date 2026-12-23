@@ -12,7 +12,7 @@ struct MetricTable: View {
                 Text("")
                 Text(readings.contains { $0.usual != nil } ? "your usual" : "").frame(maxWidth: .infinity)
                 Text("")
-                Text("lost")
+                Text("impact")
             }
             .font(.caption)
             .foregroundStyle(DS.textSecondary)

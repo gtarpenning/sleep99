@@ -11,7 +11,7 @@ struct LossText: View {
         case .spreadOut(let total):
             return Text("No single thing: the \(total) points you lost are spread out.")
         case .mostly(let reading, let total):
-            let points = Text("\(reading.pointsLost)").bold().foregroundStyle(DS.orange)
+            let points = Text("\(reading.pointsLost)").bold().foregroundStyle(DS.impact(reading.pointsLost))
             return Text("\(reading.metric.lossName(isUnusual: reading.tone == .bad)) cost \(points) of the \(total) points you lost.")
         }
     }
