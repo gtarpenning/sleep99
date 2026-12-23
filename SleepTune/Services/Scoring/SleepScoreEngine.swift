@@ -4,10 +4,11 @@ struct SleepScoreEngine: Sendable {
     func score(
         indicators: [SleepIndicator],
         weights: SleepScoreWeights,
-        monthlyAverages: [String: Double] = [:]
+        monthlyAverages: [String: Double] = [:],
+        past: [NightSummary] = []
     ) -> SleepScoreSummary {
         let values = Dictionary(indicators.map { ($0.name, $0.value) }, uniquingKeysWith: { first, _ in first })
-        let scores = scores(values: values, weights: weights, targets: monthlyAverages)
+        let scores = scores(values: HRVMeasure.scored(values, past: past), weights: weights, targets: monthlyAverages)
         return SleepScoreSummary(
             date: Date(),
             score:         scores.overall,

@@ -75,8 +75,11 @@ enum CorrelationEngine {
 
     static func compute(nights: [NightSummary]) -> [CorrelationFinding] {
         let sorted = nights.sorted { $0.night < $1.night }
-        let found = sameNightPairs.compactMap { finding(x: $0.0, y: $0.1, timing: .sameNight, nights: sorted) }
-            + nextDayPairs.compactMap { finding(x: $0.0, y: $0.1, timing: .nextDay, nights: sorted) }
+        // The better HRV once there is enough of it, never both.
+        let isOvernight = HRVMeasure.key(across: nights, minimum: 2 * minNights) == HRVMeasure.overnight
+        func used(_ metric: TrendMetric) -> TrendMetric { metric == .hrv && isOvernight ? .overnightHRV : metric }
+        let found = sameNightPairs.compactMap { finding(x: used($0.0), y: used($0.1), timing: .sameNight, nights: sorted) }
+            + nextDayPairs.compactMap { finding(x: used($0.0), y: used($0.1), timing: .nextDay, nights: sorted) }
         return found.filter { abs($0.r) >= minAbsR }.sorted { abs($0.r) > abs($1.r) }
     }
 

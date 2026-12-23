@@ -7,6 +7,7 @@ struct MetricFacts: View {
     /// The value that earns full points.
     let target: Double?
     let insight: Insight<InsightBehaviour>?
+    let best: BestBedtime?
 
     var body: some View {
         FactCard {
@@ -15,6 +16,17 @@ struct MetricFacts: View {
             if let target { FactRow("Target", targetText(target)) }
             if let reading, reading.pointsPossible > 0 {
                 FactRow("Points", "\(reading.pointsPossible - reading.pointsLost) of \(reading.pointsPossible)")
+            }
+            if let best, let window = best.windowText {
+                NavigationLink(value: HomeRoute.bestBedtime) {
+                    FactRow(name: "Best for you") {
+                        HStack(spacing: 8) {
+                            Text(window)
+                            DisclosureChevron()
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
             }
             if let insight {
                 NavigationLink(value: HomeRoute.insight(insight.behaviour)) {

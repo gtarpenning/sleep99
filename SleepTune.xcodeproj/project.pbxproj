@@ -93,7 +93,6 @@
 		B8808D625669CAE071173ACE /* NightRecordStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA8808D625669CAE071173AC /* NightRecordStoreTests.swift */; };
 		B7F4E929DD8BA952DA412D69 /* AlcoholHeuristicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F27F4E929DD8BA952DA412D6 /* AlcoholHeuristicTests.swift */; };
 		BA114A2097288039D15C26A0 /* AlcoholHeuristic.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEA114A2097288039D15C26A /* AlcoholHeuristic.swift */; };
-		B968F2C11B3C8B830CD97656 /* AlcoholCalloutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2968F2C11B3C8B830CD9765 /* AlcoholCalloutView.swift */; };
 		B094BB23973243B678D5E5F0 /* TrendsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF094BB23973243B678D5E5F /* TrendsViewModel.swift */; };
 		B51574514BE5A2FD890DE666 /* TrendsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F351574514BE5A2FD890DE66 /* TrendsView.swift */; };
 		B8BCDEB2FCD299D590600EC3 /* TrendMathTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB8BCDEB2FCD299D590600EC /* TrendMathTests.swift */; };
@@ -210,6 +209,46 @@
 		AAAA036D000000000000A36D /* StressTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB036D000000000000B36D /* StressTile.swift */; };
 		AAAA036E000000000000A36E /* StagesWithSignal.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB036E000000000000B36E /* StagesWithSignal.swift */; };
 		AAAA036F000000000000A36F /* StressHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB036F000000000000B36F /* StressHistory.swift */; };
+		AAAA0370000000000000A370 /* FlowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0370000000000000B370 /* FlowLayout.swift */; };
+		AAAA0371000000000000A371 /* NightCalloutPill.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0371000000000000B371 /* NightCalloutPill.swift */; };
+		AAAA0372000000000000A372 /* NightCalloutSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0372000000000000B372 /* NightCalloutSheet.swift */; };
+		AAAA0373000000000000A373 /* ReadingRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0373000000000000B373 /* ReadingRow.swift */; };
+		AAAA0374000000000000A374 /* HRVHalvesCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0374000000000000B374 /* HRVHalvesCard.swift */; };
+		AAAA0375000000000000A375 /* BedtimeChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0375000000000000B375 /* BedtimeChart.swift */; };
+		AAAA0376000000000000A376 /* BestBedtimePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0376000000000000B376 /* BestBedtimePage.swift */; };
+		AAAA0377000000000000A377 /* BodyAgeChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0377000000000000B377 /* BodyAgeChart.swift */; };
+		AAAA0378000000000000A378 /* BodyAgePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0378000000000000B378 /* BodyAgePage.swift */; };
+		AAAA0379000000000000A379 /* BodyAgePartRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0379000000000000B379 /* BodyAgePartRow.swift */; };
+		AAAA037A000000000000A37A /* BodyDestinationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB037A000000000000B37A /* BodyDestinationView.swift */; };
+		AAAA037B000000000000A37B /* BodyGroupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB037B000000000000B37B /* BodyGroupView.swift */; };
+		AAAA037C000000000000A37C /* BodyRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB037C000000000000B37C /* BodyRoute.swift */; };
+		AAAA037D000000000000A37D /* BodyRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB037D000000000000B37D /* BodyRow.swift */; };
+		AAAA037E000000000000A37E /* BodyViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB037E000000000000B37E /* BodyViewModel.swift */; };
+		AAAA037F000000000000A37F /* WorkoutChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB037F000000000000B37F /* WorkoutChart.swift */; };
+		AAAA0380000000000000A380 /* WorkoutsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0380000000000000B380 /* WorkoutsPage.swift */; };
+		AAAA0381000000000000A381 /* IconRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0381000000000000B381 /* IconRow.swift */; };
+		AAAA0382000000000000A382 /* BiologicalSex.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0382000000000000B382 /* BiologicalSex.swift */; };
+		AAAA0383000000000000A383 /* BodyFindings.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0383000000000000B383 /* BodyFindings.swift */; };
+		AAAA0384000000000000A384 /* BodyFindingsText.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0384000000000000B384 /* BodyFindingsText.swift */; };
+		AAAA0385000000000000A385 /* BodyProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0385000000000000B385 /* BodyProfile.swift */; };
+		AAAA0386000000000000A386 /* HRVHalves.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0386000000000000B386 /* HRVHalves.swift */; };
+		AAAA0387000000000000A387 /* NightCallout.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0387000000000000B387 /* NightCallout.swift */; };
+		AAAA0388000000000000A388 /* WorkoutOutput.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0388000000000000B388 /* WorkoutOutput.swift */; };
+		AAAA0389000000000000A389 /* BestBedtime.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0389000000000000B389 /* BestBedtime.swift */; };
+		AAAA038A000000000000A38A /* BodyAge.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB038A000000000000B38A /* BodyAge.swift */; };
+		AAAA038B000000000000A38B /* BodyAgeHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB038B000000000000B38B /* BodyAgeHistory.swift */; };
+		AAAA038C000000000000A38C /* OffNight.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB038C000000000000B38C /* OffNight.swift */; };
+		AAAA038D000000000000A38D /* SleepRegularity.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB038D000000000000B38D /* SleepRegularity.swift */; };
+		AAAA038E000000000000A38E /* WorkoutReadiness.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB038E000000000000B38E /* WorkoutReadiness.swift */; };
+		AAAA038F000000000000A38F /* HRVMeasure.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB038F000000000000B38F /* HRVMeasure.swift */; };
+		AAAA0390000000000000A390 /* HRVSteadiness.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0390000000000000B390 /* HRVSteadiness.swift */; };
+		AAAA0391000000000000A391 /* OvernightHRV.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0391000000000000B391 /* OvernightHRV.swift */; };
+		AAAA0392000000000000A392 /* BodyFindingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0392000000000000B392 /* BodyFindingsTests.swift */; };
+		AAAA0393000000000000A393 /* NightCalloutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0393000000000000B393 /* NightCalloutTests.swift */; };
+		AAAA0394000000000000A394 /* NightFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0394000000000000B394 /* NightFixture.swift */; };
+		AAAA0395000000000000A395 /* OvernightHRVTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0395000000000000B395 /* OvernightHRVTests.swift */; };
+		AAAA0396000000000000A396 /* ShuffleTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0396000000000000B396 /* ShuffleTest.swift */; };
+		AAAA0397000000000000A397 /* OvernightHRVImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB0397000000000000B397 /* OvernightHRVImportTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -337,7 +376,6 @@
 		FA8808D625669CAE071173AC /* NightRecordStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightRecordStoreTests.swift; sourceTree = "<group>"; };
 		F27F4E929DD8BA952DA412D6 /* AlcoholHeuristicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlcoholHeuristicTests.swift; sourceTree = "<group>"; };
 		FEA114A2097288039D15C26A /* AlcoholHeuristic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlcoholHeuristic.swift; sourceTree = "<group>"; };
-		F2968F2C11B3C8B830CD9765 /* AlcoholCalloutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlcoholCalloutView.swift; sourceTree = "<group>"; };
 		FF094BB23973243B678D5E5F /* TrendsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendsViewModel.swift; sourceTree = "<group>"; };
 		F351574514BE5A2FD890DE66 /* TrendsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendsView.swift; sourceTree = "<group>"; };
 		FB8BCDEB2FCD299D590600EC /* TrendMathTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendMathTests.swift; sourceTree = "<group>"; };
@@ -454,6 +492,46 @@
 		BBBB036D000000000000B36D /* StressTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StressTile.swift; sourceTree = "<group>"; };
 		BBBB036E000000000000B36E /* StagesWithSignal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StagesWithSignal.swift; sourceTree = "<group>"; };
 		BBBB036F000000000000B36F /* StressHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StressHistory.swift; sourceTree = "<group>"; };
+		BBBB0370000000000000B370 /* FlowLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowLayout.swift; sourceTree = "<group>"; };
+		BBBB0371000000000000B371 /* NightCalloutPill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightCalloutPill.swift; sourceTree = "<group>"; };
+		BBBB0372000000000000B372 /* NightCalloutSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightCalloutSheet.swift; sourceTree = "<group>"; };
+		BBBB0373000000000000B373 /* ReadingRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingRow.swift; sourceTree = "<group>"; };
+		BBBB0374000000000000B374 /* HRVHalvesCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HRVHalvesCard.swift; sourceTree = "<group>"; };
+		BBBB0375000000000000B375 /* BedtimeChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BedtimeChart.swift; sourceTree = "<group>"; };
+		BBBB0376000000000000B376 /* BestBedtimePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BestBedtimePage.swift; sourceTree = "<group>"; };
+		BBBB0377000000000000B377 /* BodyAgeChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyAgeChart.swift; sourceTree = "<group>"; };
+		BBBB0378000000000000B378 /* BodyAgePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyAgePage.swift; sourceTree = "<group>"; };
+		BBBB0379000000000000B379 /* BodyAgePartRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyAgePartRow.swift; sourceTree = "<group>"; };
+		BBBB037A000000000000B37A /* BodyDestinationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyDestinationView.swift; sourceTree = "<group>"; };
+		BBBB037B000000000000B37B /* BodyGroupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyGroupView.swift; sourceTree = "<group>"; };
+		BBBB037C000000000000B37C /* BodyRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyRoute.swift; sourceTree = "<group>"; };
+		BBBB037D000000000000B37D /* BodyRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyRow.swift; sourceTree = "<group>"; };
+		BBBB037E000000000000B37E /* BodyViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyViewModel.swift; sourceTree = "<group>"; };
+		BBBB037F000000000000B37F /* WorkoutChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutChart.swift; sourceTree = "<group>"; };
+		BBBB0380000000000000B380 /* WorkoutsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutsPage.swift; sourceTree = "<group>"; };
+		BBBB0381000000000000B381 /* IconRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconRow.swift; sourceTree = "<group>"; };
+		BBBB0382000000000000B382 /* BiologicalSex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiologicalSex.swift; sourceTree = "<group>"; };
+		BBBB0383000000000000B383 /* BodyFindings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyFindings.swift; sourceTree = "<group>"; };
+		BBBB0384000000000000B384 /* BodyFindingsText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyFindingsText.swift; sourceTree = "<group>"; };
+		BBBB0385000000000000B385 /* BodyProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyProfile.swift; sourceTree = "<group>"; };
+		BBBB0386000000000000B386 /* HRVHalves.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HRVHalves.swift; sourceTree = "<group>"; };
+		BBBB0387000000000000B387 /* NightCallout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightCallout.swift; sourceTree = "<group>"; };
+		BBBB0388000000000000B388 /* WorkoutOutput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutOutput.swift; sourceTree = "<group>"; };
+		BBBB0389000000000000B389 /* BestBedtime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BestBedtime.swift; sourceTree = "<group>"; };
+		BBBB038A000000000000B38A /* BodyAge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyAge.swift; sourceTree = "<group>"; };
+		BBBB038B000000000000B38B /* BodyAgeHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyAgeHistory.swift; sourceTree = "<group>"; };
+		BBBB038C000000000000B38C /* OffNight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OffNight.swift; sourceTree = "<group>"; };
+		BBBB038D000000000000B38D /* SleepRegularity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepRegularity.swift; sourceTree = "<group>"; };
+		BBBB038E000000000000B38E /* WorkoutReadiness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutReadiness.swift; sourceTree = "<group>"; };
+		BBBB038F000000000000B38F /* HRVMeasure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HRVMeasure.swift; sourceTree = "<group>"; };
+		BBBB0390000000000000B390 /* HRVSteadiness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HRVSteadiness.swift; sourceTree = "<group>"; };
+		BBBB0391000000000000B391 /* OvernightHRV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OvernightHRV.swift; sourceTree = "<group>"; };
+		BBBB0392000000000000B392 /* BodyFindingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyFindingsTests.swift; sourceTree = "<group>"; };
+		BBBB0393000000000000B393 /* NightCalloutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightCalloutTests.swift; sourceTree = "<group>"; };
+		BBBB0394000000000000B394 /* NightFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightFixture.swift; sourceTree = "<group>"; };
+		BBBB0395000000000000B395 /* OvernightHRVTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OvernightHRVTests.swift; sourceTree = "<group>"; };
+		BBBB0396000000000000B396 /* ShuffleTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShuffleTest.swift; sourceTree = "<group>"; };
+		BBBB0397000000000000B397 /* OvernightHRVImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OvernightHRVImportTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -481,6 +559,13 @@
 		A11A1A1A1A1A1A1A1A1A1A1A /* Analytics */ = {
 			isa = PBXGroup;
 			children = (
+				BBBB0396000000000000B396 /* ShuffleTest.swift */,
+				BBBB038E000000000000B38E /* WorkoutReadiness.swift */,
+				BBBB038D000000000000B38D /* SleepRegularity.swift */,
+				BBBB038C000000000000B38C /* OffNight.swift */,
+				BBBB038B000000000000B38B /* BodyAgeHistory.swift */,
+				BBBB038A000000000000B38A /* BodyAge.swift */,
+				BBBB0389000000000000B389 /* BestBedtime.swift */,
 				FEBF1A66C1A890261A528B2F /* CorrelationEngine.swift */,
 				FE23C4669667A7B2319B66F7 /* TrendMath.swift */,
 				FEA114A2097288039D15C26A /* AlcoholHeuristic.swift */,
@@ -503,6 +588,13 @@
 		131C89773AEDD6E5F2C7245C /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				BBBB0388000000000000B388 /* WorkoutOutput.swift */,
+				BBBB0387000000000000B387 /* NightCallout.swift */,
+				BBBB0386000000000000B386 /* HRVHalves.swift */,
+				BBBB0385000000000000B385 /* BodyProfile.swift */,
+				BBBB0384000000000000B384 /* BodyFindingsText.swift */,
+				BBBB0383000000000000B383 /* BodyFindings.swift */,
+				BBBB0382000000000000B382 /* BiologicalSex.swift */,
 				BBBB035B000000000000B35B /* UsualRange.swift */,
 				BBBB035A000000000000B35A /* SignalCurve.swift */,
 				BBBB0359000000000000B359 /* ScoreBreakdown.swift */,
@@ -667,6 +759,9 @@
 		9667B9C34018BF47DF19011E /* Scoring */ = {
 			isa = PBXGroup;
 			children = (
+				BBBB0391000000000000B391 /* OvernightHRV.swift */,
+				BBBB0390000000000000B390 /* HRVSteadiness.swift */,
+				BBBB038F000000000000B38F /* HRVMeasure.swift */,
 				BBBB036F000000000000B36F /* StressHistory.swift */,
 				BBBB035F000000000000B35F /* SleepDebtText.swift */,
 				BBBB035E000000000000B35E /* ScoreHistory.swift */,
@@ -747,6 +842,11 @@
 		CD291F50BE4CB28EF8E5E9D9 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				BBBB0397000000000000B397 /* OvernightHRVImportTests.swift */,
+				BBBB0395000000000000B395 /* OvernightHRVTests.swift */,
+				BBBB0394000000000000B394 /* NightFixture.swift */,
+				BBBB0393000000000000B393 /* NightCalloutTests.swift */,
+				BBBB0392000000000000B392 /* BodyFindingsTests.swift */,
 				BBBB0366000000000000B366 /* UsualRangeTests.swift */,
 				BBBB0365000000000000B365 /* ScoreHistoryTests.swift */,
 				BBBB0364000000000000B364 /* ScoreBreakdownTests.swift */,
@@ -788,13 +888,13 @@
 		DFC7662F721CFAFEDFD26E2F /* Dashboard */ = {
 			isa = PBXGroup;
 			children = (
+				CCCC0370000000000000C370 /* Callout */,
 				CCCC0368000000000000C368 /* Score */,
 				CCCC034D000000000000C34D /* Score */,
 				CCCC0342000000000000C342 /* Night */,
 				CCCC033D000000000000C33D /* Metric */,
 				CCCC0329000000000000C329 /* Home */,
 				CCCC0322000000000000C322 /* Debt */,
-				F2968F2C11B3C8B830CD9765 /* AlcoholCalloutView.swift */,
 				E64099BD55001FABC9488399 /* DashboardViewModel.swift */,
 				31260ECD210A48EAAC4477BA /* HealthAccessFullScreenView.swift */,
 				AC787B726C617AFEA020ECBE /* SleepDashboardView.swift */,
@@ -837,6 +937,8 @@
 		CCCC0301000000000000A301 /* Insights */ = {
 			isa = PBXGroup;
 			children = (
+				BBBB0381000000000000B381 /* IconRow.swift */,
+				CCCC0375000000000000C375 /* Body */,
 				BBBB030A000000000000A30A /* AutoTagChip.swift */,
 				BBBB030B000000000000A30B /* AutoTagDetailView.swift */,
 				BBBB030C000000000000A30C /* AutoTagSettingsSection.swift */,
@@ -880,6 +982,7 @@
 		CCCC0329000000000000C329 /* Home */ = {
 			isa = PBXGroup;
 			children = (
+				BBBB0373000000000000B373 /* ReadingRow.swift */,
 				BBBB036D000000000000B36D /* StressTile.swift */,
 				BBBB036C000000000000B36C /* StressStrip.swift */,
 				BBBB036B000000000000B36B /* ScoreDial.swift */,
@@ -910,6 +1013,7 @@
 		CCCC033D000000000000C33D /* Metric */ = {
 			isa = PBXGroup;
 			children = (
+				BBBB0374000000000000B374 /* HRVHalvesCard.swift */,
 				BBBB0341000000000000B341 /* UsualChart.swift */,
 				BBBB0340000000000000B340 /* MetricRange.swift */,
 				BBBB033F000000000000B33F /* MetricPage.swift */,
@@ -957,6 +1061,35 @@
 				BBBB0368000000000000B368 /* MetricRow.swift */,
 			);
 			path = Score;
+			sourceTree = "<group>";
+		};
+		CCCC0370000000000000C370 /* Callout */ = {
+			isa = PBXGroup;
+			children = (
+				BBBB0372000000000000B372 /* NightCalloutSheet.swift */,
+				BBBB0371000000000000B371 /* NightCalloutPill.swift */,
+				BBBB0370000000000000B370 /* FlowLayout.swift */,
+			);
+			path = Callout;
+			sourceTree = "<group>";
+		};
+		CCCC0375000000000000C375 /* Body */ = {
+			isa = PBXGroup;
+			children = (
+				BBBB0380000000000000B380 /* WorkoutsPage.swift */,
+				BBBB037F000000000000B37F /* WorkoutChart.swift */,
+				BBBB037E000000000000B37E /* BodyViewModel.swift */,
+				BBBB037D000000000000B37D /* BodyRow.swift */,
+				BBBB037C000000000000B37C /* BodyRoute.swift */,
+				BBBB037B000000000000B37B /* BodyGroupView.swift */,
+				BBBB037A000000000000B37A /* BodyDestinationView.swift */,
+				BBBB0379000000000000B379 /* BodyAgePartRow.swift */,
+				BBBB0378000000000000B378 /* BodyAgePage.swift */,
+				BBBB0377000000000000B377 /* BodyAgeChart.swift */,
+				BBBB0376000000000000B376 /* BestBedtimePage.swift */,
+				BBBB0375000000000000B375 /* BedtimeChart.swift */,
+			);
+			path = Body;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -1084,6 +1217,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AAAA0397000000000000A397 /* OvernightHRVImportTests.swift in Sources */,
+				AAAA0395000000000000A395 /* OvernightHRVTests.swift in Sources */,
+				AAAA0394000000000000A394 /* NightFixture.swift in Sources */,
+				AAAA0393000000000000A393 /* NightCalloutTests.swift in Sources */,
+				AAAA0392000000000000A392 /* BodyFindingsTests.swift in Sources */,
 				AAAA0366000000000000A366 /* UsualRangeTests.swift in Sources */,
 				AAAA0365000000000000A365 /* ScoreHistoryTests.swift in Sources */,
 				AAAA0364000000000000A364 /* ScoreBreakdownTests.swift in Sources */,
@@ -1121,6 +1259,41 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AAAA0396000000000000A396 /* ShuffleTest.swift in Sources */,
+				AAAA0391000000000000A391 /* OvernightHRV.swift in Sources */,
+				AAAA0390000000000000A390 /* HRVSteadiness.swift in Sources */,
+				AAAA038F000000000000A38F /* HRVMeasure.swift in Sources */,
+				AAAA038E000000000000A38E /* WorkoutReadiness.swift in Sources */,
+				AAAA038D000000000000A38D /* SleepRegularity.swift in Sources */,
+				AAAA038C000000000000A38C /* OffNight.swift in Sources */,
+				AAAA038B000000000000A38B /* BodyAgeHistory.swift in Sources */,
+				AAAA038A000000000000A38A /* BodyAge.swift in Sources */,
+				AAAA0389000000000000A389 /* BestBedtime.swift in Sources */,
+				AAAA0388000000000000A388 /* WorkoutOutput.swift in Sources */,
+				AAAA0387000000000000A387 /* NightCallout.swift in Sources */,
+				AAAA0386000000000000A386 /* HRVHalves.swift in Sources */,
+				AAAA0385000000000000A385 /* BodyProfile.swift in Sources */,
+				AAAA0384000000000000A384 /* BodyFindingsText.swift in Sources */,
+				AAAA0383000000000000A383 /* BodyFindings.swift in Sources */,
+				AAAA0382000000000000A382 /* BiologicalSex.swift in Sources */,
+				AAAA0381000000000000A381 /* IconRow.swift in Sources */,
+				AAAA0380000000000000A380 /* WorkoutsPage.swift in Sources */,
+				AAAA037F000000000000A37F /* WorkoutChart.swift in Sources */,
+				AAAA037E000000000000A37E /* BodyViewModel.swift in Sources */,
+				AAAA037D000000000000A37D /* BodyRow.swift in Sources */,
+				AAAA037C000000000000A37C /* BodyRoute.swift in Sources */,
+				AAAA037B000000000000A37B /* BodyGroupView.swift in Sources */,
+				AAAA037A000000000000A37A /* BodyDestinationView.swift in Sources */,
+				AAAA0379000000000000A379 /* BodyAgePartRow.swift in Sources */,
+				AAAA0378000000000000A378 /* BodyAgePage.swift in Sources */,
+				AAAA0377000000000000A377 /* BodyAgeChart.swift in Sources */,
+				AAAA0376000000000000A376 /* BestBedtimePage.swift in Sources */,
+				AAAA0375000000000000A375 /* BedtimeChart.swift in Sources */,
+				AAAA0374000000000000A374 /* HRVHalvesCard.swift in Sources */,
+				AAAA0373000000000000A373 /* ReadingRow.swift in Sources */,
+				AAAA0372000000000000A372 /* NightCalloutSheet.swift in Sources */,
+				AAAA0371000000000000A371 /* NightCalloutPill.swift in Sources */,
+				AAAA0370000000000000A370 /* FlowLayout.swift in Sources */,
 				AAAA036F000000000000A36F /* StressHistory.swift in Sources */,
 				AAAA036E000000000000A36E /* StagesWithSignal.swift in Sources */,
 				AAAA036D000000000000A36D /* StressTile.swift in Sources */,
@@ -1194,7 +1367,6 @@
 				B23C4669667A7B2319B66F78 /* TrendMath.swift in Sources */,
 				B51574514BE5A2FD890DE666 /* TrendsView.swift in Sources */,
 				B094BB23973243B678D5E5F0 /* TrendsViewModel.swift in Sources */,
-				B968F2C11B3C8B830CD97656 /* AlcoholCalloutView.swift in Sources */,
 				BA114A2097288039D15C26A0 /* AlcoholHeuristic.swift in Sources */,
 				AAAA0101000000000000A101 /* WakeTiming.swift in Sources */,
 				B8BBDB68022C5636465A65CF /* HistoryBackfill.swift in Sources */,

@@ -15,7 +15,11 @@ enum HomeMetric: String, CaseIterable, Identifiable, Hashable, Sendable {
     case remCycles = "REM Cycle Count"
 
     case lowestHR = "Lowest Overnight HR"
+    /// The few readings older watches take. Named the same as `overnightHRV` on
+    /// screen, where only one of the two is ever shown; see `HRVMeasure`.
     case hrv = "HRV"
+    case overnightHRV = "Overnight HRV"
+    case hrvSteadiness = "HRV Steadiness"
     case lowestAt = "Time to Lowest HR"
     case stress = "Stress Minutes"
     case breathing = "Respiratory Rate"
@@ -48,7 +52,7 @@ enum HomeMetric: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .sleepArchitecture:
             [.asleep, .rem, .deep, .core, .bedtime, .latency, .longWakes, .efficiency, .medianHR, .remCycles]
         case .recovery:
-            [.lowestHR, .hrv, .lowestAt, .stress, .breathing, .oxygen, .peakHRV, .wristTemperature]
+            [.lowestHR, .overnightHRV, .hrv, .lowestAt, .stress, .breathing, .hrvSteadiness, .oxygen, .peakHRV, .wristTemperature]
         case .behavior:
             activity
         }
@@ -66,7 +70,7 @@ enum HomeMetric: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .steps, .exercise, .flights, .activeEnergy, .vo2Max: .moreIsABonus
         case .peakHR: .neither
         // Scored on how late it is, which the registry has no word for.
-        case .bedtime: .lower
+        case .bedtime, .hrvSteadiness: .lower
         default: MetricRegistry.definition(for: rawValue)?.lowerIsBetter == true ? .lower : .higher
         }
     }
@@ -112,7 +116,7 @@ enum HomeMetric: String, CaseIterable, Identifiable, Hashable, Sendable {
     var insightMetric: InsightMetric? {
         switch self {
         case .medianHR: .sleepingHR
-        case .hrv: .hrv
+        case .hrv, .overnightHRV: .hrv
         case .asleep: .duration
         case .deep: .deep
         case .efficiency: .efficiency

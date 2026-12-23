@@ -38,7 +38,7 @@ func effectiveBaseline(name: String, stats: MetricStats?) -> Double? {
     case "Stress Minutes":               return nil
     case "Sleep Duration":               return max(stats.percentile(0.75), 8.0)
     case "Lowest Overnight HR":          return stats.min
-    case "HRV", "Peak HRV",
+    case "HRV", "Overnight HRV", "Peak HRV",
          "REM Cycle Count":             return stats.percentile(0.75)
     case "Overnight Heart Rate":        return stats.percentile(0.25)
     case "Respiratory Rate":            return stats.percentile(0.10)
@@ -101,7 +101,7 @@ func scoreMetric(name: String, value: Double, monthlyAvg: Double?) -> Double? {
             if delta <= deadband { return 1 }
             return max(0, 1 - (delta - deadband) / 1.0)
 
-        case "HRV", "Peak HRV":
+        case "HRV", "Overnight HRV", "Peak HRV":
             // avg is p75. At or above → perfect.
             // Decay is relative to baseline: 30% below p75 → 0%.
             // e.g. p75=50ms → floor at 35ms; p75=100ms → floor at 70ms.

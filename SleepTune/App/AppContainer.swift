@@ -56,6 +56,7 @@ final class AppContainer {
     let historyBackfill: HistoryBackfill
     let autoTagStore: AutoTagStore
     let insightsViewModel: InsightsViewModel
+    let bodyViewModel: BodyViewModel
 
     private let healthKitClient: HealthKitClient
     private let scoreEngine: SleepScoreEngine
@@ -96,6 +97,7 @@ final class AppContainer {
         self.insightsViewModel = InsightsViewModel(
             nightStore: nightStore, localStore: localStore, tagStore: tagStore, autoTagStore: autoTags
         )
+        self.bodyViewModel = BodyViewModel(nightStore: nightStore, tagStore: tagStore, healthKitClient: healthKitClient)
         self.settingsViewModel = SettingsViewModel(healthKitClient: healthKitClient)
         self.familyFeedViewModel = FamilyFeedViewModel(
             authService: auth,

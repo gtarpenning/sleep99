@@ -111,6 +111,13 @@ enum MetricRegistry {
               scoring: .higherIsBetter(hardMin: 10, idealMin: 50), // ms SDNN; personal p75 beats 50
               weight: 0.15, lowerIsBetter: false, hint: nil),
 
+        // The whole night's RMSSD, where there is one. Takes the place, and the
+        // weight, of both SDNN metrics around it; see `HRVMeasure`.
+        .init(name: "Overnight HRV",
+              category: .recovery,
+              scoring: .higherIsBetter(hardMin: 10, idealMin: 50), // ms RMSSD; personal p75 beats 50
+              weight: 0.30, lowerIsBetter: false, hint: nil),
+
         .init(name: "Peak HRV",
               category: .recovery,
               scoring: .higherIsBetter(hardMin: 15, idealMin: 70), // ms SDNN; best single reading of the night

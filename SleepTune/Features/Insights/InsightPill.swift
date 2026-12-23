@@ -13,6 +13,12 @@ struct InsightPill: View {
         color = insight.isGood == true ? DS.green : DS.orange
     }
 
+    init(text: String, confidence: InsightConfidence, isGood: Bool?) {
+        self.text = text
+        self.confidence = confidence
+        color = isGood == true ? DS.green : DS.orange
+    }
+
     init(text: String) {
         self.text = text
         confidence = .learning

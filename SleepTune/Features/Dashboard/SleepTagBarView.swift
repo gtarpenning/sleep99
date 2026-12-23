@@ -119,11 +119,12 @@ struct SleepTagBarView<Leading: View>: View {
 
 // MARK: - Tag Pill
 
-private struct TagPill: View {
+struct TagPill: View {
     let name: String
     let isActive: Bool
     let action: () -> Void
-    let onDelete: () -> Void
+    /// Offered on a long press.
+    var onDelete: (() -> Void)?
 
     var body: some View {
         Button(action: action) {
@@ -140,10 +141,8 @@ private struct TagPill: View {
         .buttonStyle(.plain)
         .animation(.spring(duration: 0.2), value: isActive)
         .contextMenu {
-            Button(role: .destructive) {
-                onDelete()
-            } label: {
-                Label("Delete Tag", systemImage: "trash")
+            if let onDelete {
+                Button("Delete Tag", systemImage: "trash", role: .destructive, action: onDelete)
             }
         }
     }

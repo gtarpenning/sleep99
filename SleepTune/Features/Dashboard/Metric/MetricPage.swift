@@ -7,6 +7,7 @@ struct MetricPage: View {
     let category: SleepIndicatorCategory
     let viewModel: DashboardViewModel
     let insights: InsightsViewModel
+    let bodyModel: BodyViewModel
     @State private var history: MetricHistory?
     @State private var range = MetricRange.month
     @State private var selected: Date?
@@ -40,8 +41,10 @@ struct MetricPage: View {
                 }
                 .padding(14)
                 .dsCard()
+                if metric == .overnightHRV, let halves = viewModel.hrvHalves { HRVHalvesCard(halves: halves) }
                 MetricFacts(metric: metric, reading: reading, history: history,
-                            target: viewModel.targets[metric.rawValue], insight: insight)
+                            target: viewModel.targets[metric.rawValue], insight: insight,
+                            best: metric == .bedtime ? bodyModel.findings.bedtime : nil)
             }
         }
         .sensoryFeedback(.selection, trigger: selected.map { Calendar.current.startOfDay(for: $0) })
@@ -50,6 +53,7 @@ struct MetricPage: View {
             let nights = (try? await viewModel.nightStore.latest(MetricRange.year.rawValue, endingAt: viewModel.selectedDate)) ?? []
             history = MetricHistory(metric: metric, nights: nights, date: viewModel.selectedDate, reading: reading)
             if !insights.hasLoaded { await insights.refresh() }
+            if metric == .bedtime, !bodyModel.hasLoaded { await bodyModel.refresh() }
         }
     }
 

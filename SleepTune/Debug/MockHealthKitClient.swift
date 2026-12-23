@@ -38,6 +38,24 @@ final class MockHealthKitClient: HealthKitClient {
         MockSleepData.signals
     }
 
+    override func requestNewAccessIfNeeded() async {}
+
+    override func fetchOvernightHRV(for date: Date) async throws -> OvernightHRV? { nil }
+
+    override func firstOvernightHRVDate() async throws -> Date? { nil }
+
+    override func bodyProfile() -> BodyProfile? {
+        Calendar.current.date(byAdding: .month, value: -34 * 12 - 5, to: Date()).map { BodyProfile(birthday: $0, sex: .female) }
+    }
+
+    override func restingHeartRates(from start: Date, to end: Date) async throws -> [String: Double] {
+        MockSleepData.restingHeartRates
+    }
+
+    override func workoutOutputs(from start: Date, to end: Date) async throws -> [WorkoutOutput] {
+        MockSleepData.workoutOutputs
+    }
+
     override func fetchActivitySnapshot(for date: Date) async -> DailyActivitySnapshot {
         MockSleepData.activitySnapshot
     }

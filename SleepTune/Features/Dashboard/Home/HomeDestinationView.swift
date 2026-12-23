@@ -5,6 +5,7 @@ struct HomeDestinationView: View {
     let route: HomeRoute
     let viewModel: DashboardViewModel
     let insights: InsightsViewModel
+    let bodyModel: BodyViewModel
 
     var body: some View {
         switch route {
@@ -17,13 +18,15 @@ struct HomeDestinationView: View {
         case .yesterday:
             YesterdayPage(readings: viewModel.home.yesterday, activity: viewModel.activitySnapshot)
         case .metric(let metric, let category):
-            MetricPage(metric: metric, category: category, viewModel: viewModel, insights: insights)
+            MetricPage(metric: metric, category: category, viewModel: viewModel, insights: insights, bodyModel: bodyModel)
         case .insight(let behaviour):
             InsightDetailView(report: insights.report, behaviour: behaviour)
         case .debt:
             SleepDebtPage(viewModel: viewModel)
         case .debtNights:
             DebtNightsPage(viewModel: viewModel)
+        case .bestBedtime:
+            BodyDestinationView(route: .bestBedtime, findings: bodyModel.findings)
         }
     }
 }

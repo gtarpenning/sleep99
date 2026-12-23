@@ -30,6 +30,9 @@ private var HealthReadTypes: Set<HKObjectType> {
     if let t = HKObjectType.quantityType(forIdentifier: .environmentalAudioExposure) { types.append(t) }
 
     types.append(HKObjectType.workoutType())
+    types += [HKCharacteristicType(.dateOfBirth), HKCharacteristicType(.biologicalSex),
+              HKQuantityType(.distanceCycling), HKQuantityType(.runningPower), HKQuantityType(.cyclingPower)]
+    if #available(iOS 27.0, *) { types.append(HKQuantityType(.heartRateVariabilityRMSSD)) }
 
     return Set(types)
 }
@@ -39,6 +42,7 @@ private var HealthReadTypes: Set<HKObjectType> {
 class HealthKitClient {
     private let healthStore = HKHealthStore()
     private let calendar = Calendar.current
+    private var hasCheckedAccess = false
 
     // HealthKit intentionally never exposes read permission status to apps.
     // authorizationStatus(for:) only reflects write/share access, which we
@@ -52,6 +56,15 @@ class HealthKitClient {
         // If we get here without throwing, the prompt was shown (user may have
         // allowed some or all types — HealthKit won't say which, and that's fine).
         UserDefaults.standard.set(true, forKey: Self.authGrantedKey)
+    }
+
+    /// Asks once per launch if this version reads something Health hasn't asked
+    /// about yet. Its sheet lists only what is new.
+    func requestNewAccessIfNeeded() async {
+        guard !hasCheckedAccess, await authorizationState() == .authorized else { return }
+        hasCheckedAccess = true
+        let status = try? await healthStore.statusForAuthorizationRequest(toShare: [], read: HealthReadTypes)
+        if status == .shouldRequest { try? await requestAuthorization() }
     }
 
     func authorizationState() async -> HealthAuthorizationState {
@@ -126,6 +139,10 @@ class HealthKitClient {
             }
             signals.append(contentsOf: mapped)
         }
+        // Asking for a kind the user hasn't been asked about yet is an error; the rest of the night still counts.
+        signals += ((try? await fetchOvernightHRVReadings(predicate: predicate)) ?? []).map {
+            SleepSignalSample(name: SleepSignalType.overnightHRV.rawValue, value: $0.value, unit: "ms", date: $0.date, source: .appleHealth)
+        }
 
         return signals
     }
@@ -174,6 +191,31 @@ class HealthKitClient {
     /// Every heart rate reading of the primary sleep session, oldest first. Its
     /// median is what is stored as "Overnight Heart Rate".
     func fetchSleepingHeartRate(for date: Date) async throws -> [SleepChartPoint] {
+        guard let window = try await primarySleep(for: date) else { return [] }
+        return try await fetchHeartRateSamples(predicate: HKQuery.predicateForSamples(
+            withStart: window.start, end: window.end, options: [.strictStartDate, .strictEndDate]
+        )).map { SleepChartPoint(date: $0.date, value: $0.bpm) }
+    }
+
+    /// HRV of the whole night, if the watch took it.
+    func fetchOvernightHRV(for date: Date) async throws -> OvernightHRV? {
+        guard let window = try await primarySleep(for: date) else { return nil }
+        return OvernightHRV(readings: try await fetchOvernightHRVReadings(predicate: HKQuery.predicateForSamples(
+            withStart: window.start, end: window.end, options: [.strictStartDate, .strictEndDate]
+        )), asleep: window)
+    }
+
+    /// When the first reading of the kind that `OvernightHRV` needs was taken.
+    func firstOvernightHRVDate() async throws -> Date? {
+        guard #available(iOS 27.0, *) else { return nil }
+        let samples: [HKQuantitySample] = try await fetchSamples(
+            type: HKQuantityType(.heartRateVariabilityRMSSD), predicate: HKQuery.predicateForSamples(withStart: nil, end: Date()), limit: 1,
+            sort: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]
+        )
+        return samples.first?.startDate
+    }
+
+    private func primarySleep(for date: Date) async throws -> DateInterval? {
         let sleepWindow = sleepInterval(for: date)
         let samples: [HKCategorySample] = try await fetchSamples(
             type: HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
@@ -183,10 +225,60 @@ class HealthKitClient {
             limit: HKObjectQueryNoLimit,
             sort: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]
         )
-        guard let window = asleepWindow(of: filteredToPrimarySession(samples)) else { return [] }
-        return try await fetchHeartRateSamples(predicate: HKQuery.predicateForSamples(
-            withStart: window.start, end: window.end, options: [.strictStartDate, .strictEndDate]
-        )).map { SleepChartPoint(date: $0.date, value: $0.bpm) }
+        return samples.isEmpty ? nil : asleepWindow(of: filteredToPrimarySession(samples))
+    }
+
+    /// Birthday and sex as set in Health; nil without a birthday, or without permission.
+    func bodyProfile() -> BodyProfile? {
+        guard let parts = try? healthStore.dateOfBirthComponents(), let birthday = calendar.date(from: parts) else { return nil }
+        let sex: BiologicalSex? = switch try? healthStore.biologicalSex().biologicalSex {
+        case .female: .female
+        case .male: .male
+        default: nil
+        }
+        return BodyProfile(birthday: birthday, sex: sex)
+    }
+
+    /// Resting heart rate of each day that has one, by `DayKey`.
+    func restingHeartRates(from start: Date, to end: Date) async throws -> [String: Double] {
+        let samples: [HKQuantitySample] = try await fetchSamples(
+            type: HKQuantityType(.restingHeartRate), predicate: HKQuery.predicateForSamples(withStart: start, end: end),
+            limit: HKObjectQueryNoLimit, sort: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]
+        )
+        // The watch refines a day's value as it goes; the last one stands.
+        return samples.reduce(into: [:]) {
+            $0[DayKey.string(for: $1.startDate)] = $1.quantity.doubleValue(for: .count().unitDivided(by: .minute()))
+        }
+    }
+
+    /// Runs and outdoor rides that were long enough to say something.
+    func workoutOutputs(from start: Date, to end: Date) async throws -> [WorkoutOutput] {
+        let kinds: [(WorkoutOutput.Sport, HKWorkoutActivityType, HKQuantityTypeIdentifier, HKQuantityTypeIdentifier)] = [
+            (.run, .running, .distanceWalkingRunning, .runningPower), (.ride, .cycling, .distanceCycling, .cyclingPower),
+        ]
+        var outputs: [WorkoutOutput] = []
+        for (sport, activity, distance, power) in kinds {
+            let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+                HKQuery.predicateForWorkouts(with: activity), HKQuery.predicateForSamples(withStart: start, end: end),
+            ])
+            let workouts: [HKWorkout] = try await fetchSamples(
+                type: .workoutType(), predicate: predicate, limit: HKObjectQueryNoLimit,
+                sort: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]
+            )
+            outputs += workouts.compactMap { workout in
+                // Indoors the watch only guesses the distance.
+                guard workout.metadata?[HKMetadataKeyIndoorWorkout] as? Bool != true,
+                      let meters = workout.statistics(for: HKQuantityType(distance))?.sumQuantity()?.doubleValue(for: .meter())
+                else { return nil }
+                return WorkoutOutput(
+                    sport: sport, start: workout.startDate, minutes: workout.duration / 60, kilometers: meters / 1000,
+                    averageHR: workout.statistics(for: HKQuantityType(.heartRate))?.averageQuantity()?
+                        .doubleValue(for: .count().unitDivided(by: .minute())),
+                    power: workout.statistics(for: HKQuantityType(power))?.averageQuantity()?.doubleValue(for: .watt())
+                )
+            }.filter(\.isComparable)
+        }
+        return outputs
     }
 
     /// When every workout in the span started and ended, oldest first.
@@ -335,8 +427,8 @@ class HealthKitClient {
     }
 }
 
-private extension HealthKitClient {
-    func sleepStage(from value: Int) -> SleepStage? {
+extension HealthKitClient {
+    fileprivate func sleepStage(from value: Int) -> SleepStage? {
         switch value {
         case HKCategoryValueSleepAnalysis.inBed.rawValue:
             return .inBed
@@ -423,6 +515,16 @@ private extension HealthKitClient {
         )
         let unit = HKUnit.count().unitDivided(by: .minute())
         return samples.map { ($0.startDate, $0.quantity.doubleValue(for: unit)) }
+    }
+
+    /// RMSSD readings, oldest first; none before iOS 27.
+    func fetchOvernightHRVReadings(predicate: NSPredicate) async throws -> [SleepChartPoint] {
+        guard #available(iOS 27.0, *) else { return [] }
+        let samples: [HKQuantitySample] = try await fetchSamples(
+            type: HKQuantityType(.heartRateVariabilityRMSSD), predicate: predicate, limit: HKObjectQueryNoLimit,
+            sort: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]
+        )
+        return samples.map { SleepChartPoint(date: $0.startDate, value: $0.quantity.doubleValue(for: .secondUnit(with: .milli))) }
     }
 
     /// Value of the newest sample matching `predicate`.
@@ -831,6 +933,13 @@ private extension HealthKitClient {
                 source: .appleWatch,
                 range: 20...90
             ))
+        }
+
+        if let sleepWindow, let readings = try? await fetchOvernightHRVReadings(predicate: hrPredicate),
+           let overnight = OvernightHRV(readings: readings, asleep: sleepWindow) {
+            indicators += overnight.metrics.map { name, value in
+                SleepIndicator(name: name, detail: "RMSSD during sleep", value: value, unit: "ms", category: .recovery, source: .appleWatch)
+            }
         }
 
         if let value = await peakHRV {

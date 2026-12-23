@@ -22,6 +22,7 @@ final class HistoryBackfill {
     nonisolated static let medianTopUpKey = "backfill.medianHRTopUpDone"
     nonisolated static let medianCursorKey = "backfill.medianHRTopUpCursor"
     nonisolated static let workoutTopUpKey = "backfill.workoutTopUpDone"
+    nonisolated static let hrvTopUpKey = "backfill.overnightHRVTopUpDone"
     nonisolated static let rescoreKey = "backfill.stressRescoreDone"
     static let wakeTopUpNights = 120
     static let maxNights   = 365
@@ -49,7 +50,7 @@ final class HistoryBackfill {
 
     /// Starts (or resumes) the backfill if it hasn't completed. Safe to call repeatedly.
     func startIfNeeded() {
-        let topUps = [Self.wakeTopUpKey, Self.medianTopUpKey, Self.workoutTopUpKey, Self.rescoreKey]
+        let topUps = [Self.wakeTopUpKey, Self.medianTopUpKey, Self.workoutTopUpKey, Self.hrvTopUpKey, Self.rescoreKey]
         let isPending = !isComplete || !topUps.allSatisfy(defaults.bool(forKey:))
         guard task == nil, isPending else { return }
         task = Task {
@@ -57,6 +58,7 @@ final class HistoryBackfill {
             await topUpWakeTimes()
             await topUpWorkouts()   // One quick query; before the slow pass.
             await topUpMedians()
+            await topUpOvernightHRV()
             await rescore()
             // A cancelled run was replaced by `rebuild`; `task` is the new one.
             if !Task.isCancelled { task = nil }
@@ -70,7 +72,10 @@ final class HistoryBackfill {
         guard isComplete, defaults.bool(forKey: Self.medianTopUpKey),
               !defaults.bool(forKey: Self.rescoreKey), !Task.isCancelled,
               await healthKitClient.authorizationState() == .authorized else { return }
-        do { try await StressHistory.fill(store, client: healthKitClient) } catch { return }
+        do {
+            try await StressHistory.fill(store, client: healthKitClient)
+            try await HRVSteadiness.fill(store)
+        } catch { return }
         guard !Task.isCancelled else { return }
         await ScoreHistory.refresh(store, engine: scoreEngine)
         defaults.set(true, forKey: Self.rescoreKey)
@@ -100,6 +105,29 @@ final class HistoryBackfill {
         }
         defaults.set(true, forKey: Self.medianTopUpKey)
         defaults.removeObject(forKey: Self.medianCursorKey)
+    }
+
+    /// One-time pass over nights saved before the whole night's HRV was read. The
+    /// scores follow in `rescore`.
+    private func topUpOvernightHRV() async {
+        guard isComplete, !defaults.bool(forKey: Self.hrvTopUpKey), !Task.isCancelled,
+              await healthKitClient.authorizationState() == .authorized else { return }
+        do {
+            // Most of the stored year is older than the first of these readings.
+            // None at all: an older watch, or no permission. Both can change, so look again next time.
+            guard let first = try await healthKitClient.firstOvernightHRVDate() else { return }
+            let nights = try await store.records(from: first, to: Date()).filter {
+                $0.metrics[OvernightHRV.metricName] == nil && ($0.durationHours ?? 0) > 0
+            }
+            if !nights.isEmpty { defaults.set(false, forKey: Self.rescoreKey) }
+            for night in nights {
+                guard !Task.isCancelled else { return }
+                guard let found = try await healthKitClient.fetchOvernightHRV(for: night.night) else { continue }
+                try await store.update(key: night.key) { $0.metrics.merge(found.metrics) { $1 } }
+                await Task.yield()
+            }
+        } catch { return }
+        defaults.set(true, forKey: Self.hrvTopUpKey)
     }
 
     /// One-time pass over nights saved before workout times were kept: notes when
@@ -216,7 +244,9 @@ final class HistoryBackfill {
         }
 
         guard !Task.isCancelled else { return }
-        try? await StressHistory.clear(store)   // `rescore` adds it again, with every night in.
+        // `rescore` adds these again, with every night in.
+        try? await StressHistory.clear(store)
+        try? await HRVSteadiness.clear(store)
         defaults.set(true, forKey: Self.completeKey)
         state = .complete(nights: written)
     }

@@ -11,8 +11,9 @@ enum ScoreHistory {
             var night = nights[index]
             guard night.score > 0, (night.durationHours ?? 0) > 0 else { return night }
             let recent = nights[max(0, index - NightBaseline.nights)..<index]
-            let stats = NightBaseline.stats(of: NightBaseline.past(of: night.night, in: recent, calendar: calendar))
-            let scores = engine.scores(values: night.metrics,
+            let past = NightBaseline.past(of: night.night, in: recent, calendar: calendar)
+            let stats = NightBaseline.stats(of: past)
+            let scores = engine.scores(values: HRVMeasure.scored(night.metrics, past: past),
                                        targets: NightBaseline.targets(stats, weekdayOnly: weekdayOnly))
             night.score = scores.overall
             night.sleepScore = scores.sleep
