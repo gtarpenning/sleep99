@@ -18,6 +18,7 @@ extension AppContainer {
         let store = container.dashboardViewModel.nightStore
         Task { try? await store.upsert(seeded) }
         UserDefaults.standard.set(true, forKey: HistoryBackfill.completeKey)
+        UserDefaults.standard.set(true, forKey: HistoryBackfill.longKey)
         container.authService.userID = "mock-user"
         container.authService.displayName = "You (Mock)"
         container.authService.avatarEmoji = "😴"

@@ -24,13 +24,7 @@ struct NightCalloutSheet: View {
                     }
                     VStack(alignment: .leading, spacing: 12) {
                         DSSectionHeader(title: "What was it?")
-                        FlowLayout(spacing: 8) {
-                            ForEach(causes, id: \.self) { name in
-                                TagPill(name: name, isActive: tagStore.tag(named: name).map { tagStore.isActive($0, for: date) } ?? false) {
-                                    onToggle(name)
-                                }
-                            }
-                        }
+                        CausePicker(causes: causes, date: date, tagStore: tagStore, onToggle: onToggle)
                         Button("Nothing I know of") {
                             onDismiss()
                             dismiss()

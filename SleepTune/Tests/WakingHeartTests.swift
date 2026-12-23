@@ -72,4 +72,29 @@ final class WakingHeartTests: XCTestCase {
         let still = slices().map { WakingSlice(start: $0.start, heartRate: $0.heartRate, stepsPerMinute: 0) }
         XCTAssertNil(WakingHeart(slices: still, asleep: sleeps, workouts: []).evening(before: night))
     }
+
+    /// What is known three hours before midnight ends at 9 pm; workouts count, since the heart is what it is.
+    func testReadingsStopAtTheirMoment() throws {
+        let nine = day(0) - 3 * 3600
+        var slices = slices(rise: 0).map { WakingSlice(start: $0.start, heartRate: 70, stepsPerMinute: $0.stepsPerMinute) }
+        for index in slices.indices where slices[index].start >= nine { slices[index] = WakingSlice(start: slices[index].start, heartRate: 50, stepsPerMinute: 0) }
+        let heart = WakingHeart(slices: slices, asleep: sleeps, workouts: [DateInterval(start: nine - 3600, end: nine)])
+        let evening = try XCTUnwrap(heart.readings(before: night, at: .evening)), bedtime = try XCTUnwrap(heart.readings(before: night, at: .bedtime))
+        XCTAssertEqual(evening.lastHour, 70)
+        XCTAssertEqual(evening.low6, 70)
+        XCTAssertEqual(bedtime.low3, 50)
+        XCTAssertEqual(bedtime.hoursAwake ?? 0, 17, accuracy: 1.1)   // An hour of play for the clock change.
+        XCTAssertNotNil(evening.riseAfternoon)
+    }
+
+    func testUsualBedtimeIsThatOfSimilarDays() throws {
+        let asleep = (-28..<0).map { offset in
+            let isWeekend = DayType.classify(wakeDate: day(offset)) == .weekend
+            return DateInterval(start: day(offset) + (isWeekend ? 1.5 : -0.5) * 3600, duration: 7 * 3600)
+        }
+        let heart = WakingHeart(slices: slices(), asleep: asleep, workouts: [])
+        let isWeekend = DayType.classify(wakeDate: night) == .weekend
+        XCTAssertEqual(heart.usualBedtime(before: night), night + (isWeekend ? 1.5 : -0.5) * 3600)
+        XCTAssertNil(WakingHeart(slices: slices(), asleep: [], workouts: []).usualBedtime(before: night))
+    }
 }

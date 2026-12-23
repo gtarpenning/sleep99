@@ -12,9 +12,10 @@ struct NightCallout: Equatable, Sendable {
     var title: String { looksLikeDrinks ? "Looks like drinks" : "Something's off" }
 
     /// Nil on an ordinary night.
-    init?(verdict: AlcoholHeuristic.Verdict, offNight: OffNight?, readings all: [MetricReading]) {
-        guard verdict == .likely || offNight != nil else { return nil }
-        let off = Set(offNight?.signals.map(\.metric) ?? [])
+    /// - Parameter isSurprise: The heart beat faster than the evening and the days before could explain.
+    init?(verdict: AlcoholHeuristic.Verdict, offNight: OffNight?, isSurprise: Bool = false, readings all: [MetricReading]) {
+        guard verdict == .likely || offNight != nil || isSurprise else { return nil }
+        let off = Set((offNight?.signals.map(\.metric) ?? []) + (isSurprise ? [.medianHR] : []))
         readings = Self.metrics.compactMap { metric in
             all.first { $0.metric == metric && ($0.tone == .bad || off.contains(metric)) }
         }

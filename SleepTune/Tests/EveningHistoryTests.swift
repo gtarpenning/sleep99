@@ -9,7 +9,7 @@ final class EveningHistoryTests: XCTestCase {
         try await EveningHistory.fill(store, client: MockHealthKitClient())
         let stored = try await store.records(from: .distantPast, to: Date())
         XCTAssertTrue(stored.dropLast().allSatisfy { $0.eveningRise != nil })
-        XCTAssertEqual(stored.last?.eveningRise, 1)
+        XCTAssertTrue(stored.allSatisfy { ForecastReadings(metrics: $0.metrics, at: .bedtime).low6 != nil })
         XCTAssertEqual(stored.last?.metrics["Sleep Duration"], 7)
         XCTAssertTrue(try XCTUnwrap(EveningOutlook(past: stored)).isHot(13))
     }

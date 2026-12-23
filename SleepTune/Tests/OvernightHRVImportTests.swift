@@ -18,7 +18,7 @@ final class OvernightHRVImportTests: XCTestCase {
         }
     }
 
-    private let keys = [HistoryBackfill.completeKey, HistoryBackfill.wakeTopUpKey, HistoryBackfill.medianTopUpKey,
+    private let keys = [HistoryBackfill.completeKey, HistoryBackfill.longKey, HistoryBackfill.wakeTopUpKey, HistoryBackfill.medianTopUpKey,
                         HistoryBackfill.workoutTopUpKey, HistoryBackfill.rescoreKey, HistoryBackfill.eveningTopUpKey,
                         HistoryBackfill.hrvTopUpKey]
     private var saved: [String: Any] = [:]

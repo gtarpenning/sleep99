@@ -32,6 +32,12 @@ final class NightCalloutTests: XCTestCase {
         XCTAssertEqual(NightCallout(verdict: .likely, offNight: off, readings: readings(values))?.title, "Looks like drinks")
     }
 
+    func testAHeartRateNobodySawComingAsksToo() throws {
+        let callout = try XCTUnwrap(NightCallout(verdict: .none, offNight: nil, isSurprise: true, readings: readings(ordinary)))
+        XCTAssertEqual(callout.title, "Something's off")
+        XCTAssertEqual(callout.readings.map(\.metric), [.medianHR])
+    }
+
     func testGoodSurprisesDoNotCount() {
         XCTAssertNil(OffNight(values: ["Overnight Heart Rate": 40, "HRV": 100, "Respiratory Rate": 12, "Wrist Temperature": 34], past: past))
     }

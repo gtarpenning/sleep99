@@ -101,7 +101,7 @@ struct NightSummary: Codable, Sendable, Equatable, Identifiable {
 
     /// Worked out from other nights, or missing from what older builds cached.
     private static let keptMetrics = [stressKey, flightsKey, workoutEndKey, WakeTiming.metricName, OvernightHRV.metricName,
-                                      OvernightHRV.earlyKey, OvernightHRV.lateKey, HRVSteadiness.metricName, eveningRiseKey]
+                                      OvernightHRV.earlyKey, OvernightHRV.lateKey, HRVSteadiness.metricName, eveningRiseKey] + ForecastReadings.metricNames
 
     /// Carries over what `existing` knows and a freshly built record may not:
     /// the user's own flag, the sleep window, and previous-day activity.
