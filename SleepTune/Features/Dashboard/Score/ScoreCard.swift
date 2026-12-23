@@ -7,7 +7,7 @@ struct ScoreCard: View {
 
     var body: some View {
         NavigationLink(value: HomeRoute.score(breakdown.category)) {
-            VStack(alignment: .leading, spacing: 11) {
+            VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 6) {
                     Image(systemName: breakdown.category.iconName)
                         .foregroundStyle(breakdown.category.color)
@@ -39,7 +39,8 @@ struct ScoreCard: View {
                 .font(.footnote)
                 .lineLimit(1)
             }
-            .padding(14)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .dsCard()
             .contentShape(.rect)

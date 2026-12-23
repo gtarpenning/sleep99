@@ -15,6 +15,8 @@ struct EveningOutlook: Equatable, Sendable {
     let threshold: Double
     /// How much faster than usual the heart beat in the sleep after hot evenings.
     let sleepRise: Double?
+    /// The same after all other evenings.
+    let otherRise: Double?
     let hotNights: Int
 
     /// - Parameter past: Nights before the one in question, oldest first.
@@ -23,14 +25,16 @@ struct EveningOutlook: Equatable, Sendable {
         let evenings = recent.compactMap(\.eveningRise)
         guard evenings.count >= Self.minimumNights else { return nil }
         let threshold = max(MetricStats(values: evenings).percentile(Self.hottest), Self.smallest)
-        let rises = recent.indices.compactMap { index -> Double? in
-            guard let evening = recent[index].eveningRise, evening >= threshold, let heartRate = recent[index].avgHR,
-                  let usual = SleepStress.usualHeartRate(Array(past[..<index].suffix(NightBaseline.nights))) else { return nil }
-            return heartRate - usual
+        var hot: [Double] = [], other: [Double] = []
+        for index in recent.indices {
+            guard let evening = recent[index].eveningRise, let heartRate = recent[index].avgHR,
+                  let usual = SleepStress.usualHeartRate(Array(past[..<index].suffix(NightBaseline.nights))) else { continue }
+            if evening >= threshold { hot.append(heartRate - usual) } else { other.append(heartRate - usual) }
         }
         self.threshold = threshold
-        hotNights = rises.count
-        sleepRise = rises.count >= Self.minimumHotNights ? TrendMath.median(rises) : nil
+        hotNights = hot.count
+        sleepRise = hot.count >= Self.minimumHotNights ? TrendMath.median(hot) : nil
+        otherRise = other.count >= Self.minimumHotNights ? TrendMath.median(other) : nil
     }
 
     func isHot(_ rise: Double) -> Bool { rise >= threshold }

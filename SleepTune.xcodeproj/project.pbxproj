@@ -258,6 +258,14 @@
 		AAAA03A0000000000000A3A0 /* EveningOutlookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03A0000000000000B3A0 /* EveningOutlookTests.swift */; };
 		AAAA03A2000000000000A3A2 /* EveningHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03A2000000000000B3A2 /* EveningHistoryTests.swift */; };
 		AAAA03A3000000000000A3A3 /* WakingHeartTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03A3000000000000B3A3 /* WakingHeartTests.swift */; };
+		AAAA03A4000000000000A3A4 /* EveningCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03A4000000000000B3A4 /* EveningCard.swift */; };
+		AAAA03A5000000000000A3A5 /* EveningCurve.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03A5000000000000B3A5 /* EveningCurve.swift */; };
+		AAAA03A6000000000000A3A6 /* EveningPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03A6000000000000B3A6 /* EveningPage.swift */; };
+		AAAA03A7000000000000A3A7 /* EveningPill.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03A7000000000000B3A7 /* EveningPill.swift */; };
+		AAAA03A8000000000000A3A8 /* EveningText.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03A8000000000000B3A8 /* EveningText.swift */; };
+		AAAA03A9000000000000A3A9 /* HistoryLimitCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03A9000000000000B3A9 /* HistoryLimitCard.swift */; };
+		AAAA03AA000000000000A3AA /* HistoryLimit.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03AA000000000000B3AA /* HistoryLimit.swift */; };
+		AAAA03AB000000000000A3AB /* HistoryLimitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03AB000000000000B3AB /* HistoryLimitTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -550,6 +558,14 @@
 		BBBB03A0000000000000B3A0 /* EveningOutlookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EveningOutlookTests.swift; sourceTree = "<group>"; };
 		BBBB03A2000000000000B3A2 /* EveningHistoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EveningHistoryTests.swift; sourceTree = "<group>"; };
 		BBBB03A3000000000000B3A3 /* WakingHeartTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakingHeartTests.swift; sourceTree = "<group>"; };
+		BBBB03A4000000000000B3A4 /* EveningCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EveningCard.swift; sourceTree = "<group>"; };
+		BBBB03A5000000000000B3A5 /* EveningCurve.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EveningCurve.swift; sourceTree = "<group>"; };
+		BBBB03A6000000000000B3A6 /* EveningPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EveningPage.swift; sourceTree = "<group>"; };
+		BBBB03A7000000000000B3A7 /* EveningPill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EveningPill.swift; sourceTree = "<group>"; };
+		BBBB03A8000000000000B3A8 /* EveningText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EveningText.swift; sourceTree = "<group>"; };
+		BBBB03A9000000000000B3A9 /* HistoryLimitCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryLimitCard.swift; sourceTree = "<group>"; };
+		BBBB03AA000000000000B3AA /* HistoryLimit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryLimit.swift; sourceTree = "<group>"; };
+		BBBB03AB000000000000B3AB /* HistoryLimitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryLimitTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -766,6 +782,7 @@
 		4A08AE93BCB28ACD44F0E595 /* HealthKit */ = {
 			isa = PBXGroup;
 			children = (
+				BBBB03AA000000000000B3AA /* HistoryLimit.swift */,
 				F88BBDB68022C5636465A65C /* HistoryBackfill.swift */,
 				CC0DFB4616F9B90768099BDD /* HealthKitClient.swift */,
 			);
@@ -866,6 +883,7 @@
 		CD291F50BE4CB28EF8E5E9D9 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				BBBB03AB000000000000B3AB /* HistoryLimitTests.swift */,
 				BBBB03A3000000000000B3A3 /* WakingHeartTests.swift */,
 				BBBB03A2000000000000B3A2 /* EveningHistoryTests.swift */,
 				BBBB03A0000000000000B3A0 /* EveningOutlookTests.swift */,
@@ -915,6 +933,7 @@
 		DFC7662F721CFAFEDFD26E2F /* Dashboard */ = {
 			isa = PBXGroup;
 			children = (
+				CCCC03A4000000000000C3A4 /* Evening */,
 				CCCC0370000000000000C370 /* Callout */,
 				CCCC0368000000000000C368 /* Score */,
 				CCCC034D000000000000C34D /* Score */,
@@ -964,6 +983,7 @@
 		CCCC0301000000000000A301 /* Insights */ = {
 			isa = PBXGroup;
 			children = (
+				BBBB03A9000000000000B3A9 /* HistoryLimitCard.swift */,
 				BBBB0381000000000000B381 /* IconRow.swift */,
 				CCCC0375000000000000C375 /* Body */,
 				BBBB030A000000000000A30A /* AutoTagChip.swift */,
@@ -1119,6 +1139,18 @@
 			path = Body;
 			sourceTree = "<group>";
 		};
+		CCCC03A4000000000000C3A4 /* Evening */ = {
+			isa = PBXGroup;
+			children = (
+				BBBB03A8000000000000B3A8 /* EveningText.swift */,
+				BBBB03A7000000000000B3A7 /* EveningPill.swift */,
+				BBBB03A6000000000000B3A6 /* EveningPage.swift */,
+				BBBB03A5000000000000B3A5 /* EveningCurve.swift */,
+				BBBB03A4000000000000B3A4 /* EveningCard.swift */,
+			);
+			path = Evening;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -1244,6 +1276,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AAAA03AB000000000000A3AB /* HistoryLimitTests.swift in Sources */,
 				AAAA03A3000000000000A3A3 /* WakingHeartTests.swift in Sources */,
 				AAAA03A2000000000000A3A2 /* EveningHistoryTests.swift in Sources */,
 				AAAA03A0000000000000A3A0 /* EveningOutlookTests.swift in Sources */,
@@ -1289,6 +1322,13 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AAAA03AA000000000000A3AA /* HistoryLimit.swift in Sources */,
+				AAAA03A9000000000000A3A9 /* HistoryLimitCard.swift in Sources */,
+				AAAA03A8000000000000A3A8 /* EveningText.swift in Sources */,
+				AAAA03A7000000000000A3A7 /* EveningPill.swift in Sources */,
+				AAAA03A6000000000000A3A6 /* EveningPage.swift in Sources */,
+				AAAA03A5000000000000A3A5 /* EveningCurve.swift in Sources */,
+				AAAA03A4000000000000A3A4 /* EveningCard.swift in Sources */,
 				AAAA039F000000000000A39F /* WakingSlice.swift in Sources */,
 				AAAA039D000000000000A39D /* WakingHeartModel.swift in Sources */,
 				AAAA039C000000000000A39C /* EveningHistory.swift in Sources */,

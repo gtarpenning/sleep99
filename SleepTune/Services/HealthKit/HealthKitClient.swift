@@ -352,12 +352,11 @@ class HealthKitClient {
         ).result(for: healthStore).statistics()
     }
 
-    /// The first day the app may read when someone shared only their recent
-    /// history; nil when all of it is shared.
-    func historyLimit() async -> Date? {
-        guard #available(iOS 27.0, *) else { return nil }
+    /// How far back the app may read. Since iOS 27 people can share only their recent history.
+    func historyLimit() async throws -> HistoryLimit {
+        guard #available(iOS 27.0, *) else { return HistoryLimit(date: nil) }
         let types: Set<HKObjectType> = [HKCategoryType(.sleepAnalysis), HKQuantityType(.heartRate)]
-        return try? await healthStore.earliestAuthorizedSampleDate(for: types).values.max()
+        return HistoryLimit(date: try await healthStore.earliestAuthorizedSampleDate(for: types).values.max())
     }
 
     func fetchSleepIndicators(for date: Date) async throws -> [SleepIndicator] {

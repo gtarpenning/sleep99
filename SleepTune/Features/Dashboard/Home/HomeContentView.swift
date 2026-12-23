@@ -12,14 +12,17 @@ struct HomeContentView: View {
     var body: some View {
         let night = viewModel.home
         let isLoading = viewModel.isSyncing && !night.hasScore
-        VStack(spacing: 16) {
-            VStack(spacing: 14) {
+        VStack(spacing: 22) {
+            VStack(spacing: 20) {
                 VStack(spacing: 4) {
                     HomeDateRow(date: viewModel.selectedDate, isSyncing: viewModel.isSyncing && night.hasScore, onShift: onShiftDay)
                     HomeScoreView(night: night, isLoading: isLoading)
                     if let callout = viewModel.callout, !isLoading, !tagStore.isUnexplained(viewModel.selectedDate) {
                         NightCalloutPill(callout: callout, answers: tagStore.activeTags(for: viewModel.selectedDate).map(\.name),
                                          onTap: onCalloutTap)
+                    }
+                    if let tonight = viewModel.tonight, viewModel.eveningOutlook?.isHot(tonight.difference) == true, !isLoading {
+                        EveningPill(rise: tonight.difference)
                     }
                 }
                 if let timeline = NightTimeline(stages: viewModel.lastNightStages) {
@@ -38,6 +41,9 @@ struct HomeContentView: View {
                 SideBySide {
                     if let debt = viewModel.sleepDebt { SleepDebtTile(debt: debt) }
                     if let stress = viewModel.stress { StressTile(stress: stress) }
+                }
+                if let evening = viewModel.evening {
+                    EveningCard(evening: evening, isHot: viewModel.eveningOutlook?.isHot(evening.difference) == true)
                 }
             }
             if !night.yesterday.isEmpty {

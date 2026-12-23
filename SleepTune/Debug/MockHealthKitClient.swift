@@ -48,7 +48,7 @@ final class MockHealthKitClient: HealthKitClient {
         MockSleepData.wakingHeart(for: first, through: last)
     }
 
-    override func historyLimit() async -> Date? { nil }
+    override func historyLimit() async throws -> HistoryLimit { HistoryLimit(date: nil) }
 
     override func bodyProfile() -> BodyProfile? {
         Calendar.current.date(byAdding: .month, value: -34 * 12 - 5, to: Date()).map { BodyProfile(birthday: $0, sex: .female) }

@@ -4,6 +4,8 @@ enum HomeRoute: Hashable {
     case night
     case score(SleepIndicatorCategory)
     case yesterday
+    case evening
+    case tonight
     case metric(HomeMetric, SleepIndicatorCategory)
     case insight(InsightBehaviour)
     case debt

@@ -13,6 +13,7 @@ final class EveningOutlookTests: XCTestCase {
     func testLearnsWhatFollowsHotEvenings() throws {
         let outlook = try XCTUnwrap(EveningOutlook(past: nights(100)))
         XCTAssertEqual(outlook.sleepRise, 4)
+        XCTAssertEqual(outlook.otherRise, 0)
         XCTAssertTrue(outlook.isHot(14))
         XCTAssertFalse(outlook.isHot(2))
     }

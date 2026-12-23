@@ -9,7 +9,7 @@ struct HomeTile<Picture: View, Footer: View>: View {
     @ViewBuilder let footer: Footer
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 7) {
             Text(title)
                 .font(.footnote)
                 .foregroundStyle(DS.textSecondary)
@@ -26,7 +26,7 @@ struct HomeTile<Picture: View, Footer: View>: View {
         .lineLimit(1)
         .minimumScaleFactor(0.75)
         .padding(.horizontal, 14)
-        .padding(.vertical, 13)
+        .padding(.vertical, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .dsCard()
         .contentShape(.rect)

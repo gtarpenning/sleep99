@@ -17,6 +17,14 @@ struct HomeDestinationView: View {
             ScorePage(breakdown: viewModel.home.breakdown(category))
         case .yesterday:
             YesterdayPage(readings: viewModel.home.yesterday, activity: viewModel.activitySnapshot)
+        case .evening:
+            if let evening = viewModel.evening {
+                EveningPage(evening: evening, outlook: viewModel.eveningOutlook, isTonight: false)
+            }
+        case .tonight:
+            if let evening = viewModel.tonight {
+                EveningPage(evening: evening, outlook: viewModel.eveningOutlook, isTonight: true)
+            }
         case .metric(let metric, let category):
             MetricPage(metric: metric, category: category, viewModel: viewModel, insights: insights, bodyModel: bodyModel)
         case .insight(let behaviour):

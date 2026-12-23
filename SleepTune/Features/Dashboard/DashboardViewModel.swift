@@ -33,6 +33,8 @@ final class DashboardViewModel {
     /// The evening before the selected night, and what earlier hot evenings led to.
     private(set) var evening: EveningHeart?
     private(set) var eveningOutlook: EveningOutlook?
+    /// This evening so far, while the phone shows today.
+    private(set) var tonight: EveningHeart?
     /// Goes up whenever a night is written to the store, so other tabs can follow.
     private(set) var savedNights = 0
 
@@ -166,6 +168,7 @@ final class DashboardViewModel {
 
         await healthKitClient.requestNewAccessIfNeeded()
         backfill?.startIfNeeded()
+        Task { await backfill?.resumeIfMoreIsShared() }
 
         let stored = await localStore.loadIndicators(for: date)
         guard isSelected(date) else { return }
@@ -648,9 +651,20 @@ final class DashboardViewModel {
         if let found { try? await nightStore.update(key: DayKey.string(for: night)) { $0.metrics[NightSummary.eveningRiseKey] = found.difference } }
         let count = EveningOutlook.nights + NightBaseline.nights
         let past = ((try? await nightStore.latest(count + 1, endingAt: night)) ?? []).filter { $0.night < night }
+        let tonight = await eveningSoFar()
         guard isSelected(night) else { return }
         evening = found
+        self.tonight = tonight
         eveningOutlook = EveningOutlook(past: past)
+    }
+
+    /// This evening until now; nil earlier in the day or while an older night is on screen.
+    private func eveningSoFar() async -> EveningHeart? {
+        let now = Date(), calendar = Calendar.current
+        guard calendar.isDateInToday(selectedDate), calendar.component(.hour, from: now) >= EveningHeart.startHour,
+              let night = calendar.date(byAdding: .day, value: 1, to: now.startOfDay) else { return nil }
+        let heart = try? await healthKitClient.wakingHeart(for: night, through: night)
+        return await Task.detached(priority: .userInitiated) { heart?.evening(before: night, now: now) }.value
     }
 
     /// One-time import of the UserDefaults cache so existing installs have
