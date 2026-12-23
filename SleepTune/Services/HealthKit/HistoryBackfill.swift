@@ -23,7 +23,10 @@ final class HistoryBackfill {
     nonisolated static let medianCursorKey = "backfill.medianHRTopUpCursor"
     nonisolated static let workoutTopUpKey = "backfill.workoutTopUpDone"
     nonisolated static let hrvTopUpKey = "backfill.overnightHRVTopUpDone"
+    nonisolated static let eveningTopUpKey = "backfill.eveningTopUpDone"
     nonisolated static let rescoreKey = "backfill.stressRescoreDone"
+    /// The first day Health shared when it was last read; missing when it shared everything.
+    nonisolated static let limitKey = "backfill.historyLimit"
     static let wakeTopUpNights = 120
     static let maxNights   = 365
     /// Long enough to look past a holiday without the watch.
@@ -50,7 +53,7 @@ final class HistoryBackfill {
 
     /// Starts (or resumes) the backfill if it hasn't completed. Safe to call repeatedly.
     func startIfNeeded() {
-        let topUps = [Self.wakeTopUpKey, Self.medianTopUpKey, Self.workoutTopUpKey, Self.hrvTopUpKey, Self.rescoreKey]
+        let topUps = [Self.wakeTopUpKey, Self.medianTopUpKey, Self.workoutTopUpKey, Self.hrvTopUpKey, Self.eveningTopUpKey, Self.rescoreKey]
         let isPending = !isComplete || !topUps.allSatisfy(defaults.bool(forKey:))
         guard task == nil, isPending else { return }
         task = Task {
@@ -60,9 +63,31 @@ final class HistoryBackfill {
             await topUpMedians()
             await topUpOvernightHRV()
             await rescore()
+            await topUpEvenings()
             // A cancelled run was replaced by `rebuild`; `task` is the new one.
             if !Task.isCancelled { task = nil }
         }
+    }
+
+    /// Someone who first shared only their recent history can share the rest later.
+    /// Looks for the nights that adds; the ones already stored are kept.
+    func resumeIfMoreIsShared() async {
+        guard let limit = try? await healthKitClient.historyLimit() else { return }
+        let before = defaults.object(forKey: Self.limitKey) as? Date
+        let isMore = before.map { limit.date ?? .distantPast < $0 - 86_400 } ?? false
+        // In the middle of an import: look again next time.
+        guard !isMore || (isComplete && task == nil) else { return }
+        defaults.set(limit.date, forKey: Self.limitKey)
+        if isMore { startOver() }
+    }
+
+    private func startOver() {
+        defaults.set(false, forKey: Self.completeKey)
+        defaults.set(0, forKey: Self.cursorKey)
+        defaults.set(false, forKey: Self.rescoreKey)
+        defaults.set(false, forKey: Self.eveningTopUpKey)
+        state = .idle
+        startIfNeeded()
     }
 
     /// Imported nights are scored one by one, before there is a past to compare them
@@ -130,6 +155,15 @@ final class HistoryBackfill {
         defaults.set(true, forKey: Self.hrvTopUpKey)
     }
 
+    /// One-time pass that adds the evening heart rate, which is not part of a score.
+    private func topUpEvenings() async {
+        guard isComplete, !defaults.bool(forKey: Self.eveningTopUpKey), !Task.isCancelled,
+              await healthKitClient.authorizationState() == .authorized else { return }
+        do { try await EveningHistory.fill(store, client: healthKitClient) } catch { return }
+        guard !Task.isCancelled else { return }
+        defaults.set(true, forKey: Self.eveningTopUpKey)
+    }
+
     /// One-time pass over nights saved before workout times were kept: notes when
     /// the last workout of the day before ended.
     private func topUpWorkouts() async {
@@ -188,14 +222,10 @@ final class HistoryBackfill {
         try? await store.deleteAll()
         try? await store.upsert(answered.map(\.answerOnly))
         task = nil
-        defaults.set(false, forKey: Self.completeKey)
-        defaults.set(0, forKey: Self.cursorKey)
-        defaults.set(false, forKey: Self.rescoreKey)
         // Everything from here on is written with its median already.
         defaults.set(true, forKey: Self.medianTopUpKey)
         defaults.removeObject(forKey: Self.medianCursorKey)
-        state = .idle
-        startIfNeeded()
+        startOver()
     }
 
     // MARK: - Work

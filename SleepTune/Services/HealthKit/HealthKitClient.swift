@@ -292,6 +292,73 @@ class HealthKitClient {
         return workouts.map { DateInterval(start: $0.startDate, end: max($0.startDate, $0.endDate)) }
     }
 
+    /// Heart rate and steps while awake, going back far enough before `first` to know what is usual.
+    /// - Returns: Nil without any heart rate.
+    func wakingHeart(for first: Date, through last: Date) async throws -> WakingHeart? {
+        guard let start = calendar.date(byAdding: .day, value: -(WakingHeart.historyDays + 1), to: first.startOfDay),
+              let end = calendar.date(byAdding: .hour, value: 14, to: last.startOfDay) else { return nil }
+        let span = HKQuery.predicateForSamples(withStart: start, end: end)
+        async let rates = statistics(of: .heartRate, options: .discreteAverage, matching: span, from: start)
+        async let steps = statistics(of: .stepCount, options: .cumulativeSum, matching: span, from: start)
+        async let workouts = fetchWorkoutTimes(from: start, to: end)
+        async let watches = watchStarts(from: start, to: end)
+        let asleep: [HKCategorySample] = try await fetchSamples(
+            type: HKCategoryType(.sleepAnalysis),
+            predicate: NSCompoundPredicate(andPredicateWithSubpredicates: [
+                span, HKCategoryValueSleepAnalysis.predicateForSamples(equalTo: HKCategoryValueSleepAnalysis.allAsleepValues),
+            ]),
+            limit: HKObjectQueryNoLimit, sort: []
+        )
+        let heartRate = Dictionary(try await rates.map {
+            ($0.startDate, $0.averageQuantity()?.doubleValue(for: .count().unitDivided(by: .minute())))
+        }) { $1 }
+        let stepCount = Dictionary(try await steps.map { ($0.startDate, $0.sumQuantity()?.doubleValue(for: .count()) ?? 0) }) { $1 }
+        let slices = heartRate.compactMap { date, rate in
+            rate.map { WakingSlice(start: date, heartRate: $0, stepsPerMinute: stepCount[date, default: 0] / (WakingSlice.length / 60)) }
+        }
+        guard !slices.isEmpty else { return nil }
+        return WakingHeart(slices: slices, asleep: asleep.map { DateInterval(start: $0.startDate, end: max($0.startDate, $0.endDate)) },
+                           workouts: try await workouts, watchStarts: try await watches)
+    }
+
+    /// When a different watch model was first worn in the span, oldest first.
+    private func watchStarts(from start: Date, to end: Date) async throws -> [Date] {
+        var starts: [Date] = [], until = end, current: String?
+        // Someone who changes watches every day gets the last few; those are all that matter.
+        while starts.count < 5 {
+            var parts = [HKQuery.predicateForSamples(withStart: start, end: until, options: .strictEndDate),
+                         HKQuery.predicateForObjects(withDeviceProperty: HKDevicePropertyKeyModel, allowedValues: ["Watch"])]
+            if let current {
+                parts.append(NSCompoundPredicate(notPredicateWithSubpredicate: HKQuery.predicateForObjects(
+                    withDeviceProperty: HKDevicePropertyKeyHardwareVersion, allowedValues: [current])))
+            }
+            let newest: [HKQuantitySample] = try await fetchSamples(
+                type: HKQuantityType(.heartRate), predicate: NSCompoundPredicate(andPredicateWithSubpredicates: parts), limit: 1,
+                sort: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)]
+            )
+            guard let sample = newest.first, let model = sample.device?.hardwareVersion else { break }
+            if current != nil { starts.append(sample.endDate) }
+            (current, until) = (model, sample.endDate)
+        }
+        return starts.reversed()
+    }
+
+    /// One statistic for each `WakingSlice.length` that has readings.
+    private func statistics(of type: HKQuantityTypeIdentifier, options: HKStatisticsOptions, matching predicate: NSPredicate,
+                          from start: Date) async throws -> [HKStatistics] {
+        try await HKStatisticsCollectionQueryDescriptor(
+            predicate: .quantitySample(type: HKQuantityType(type), predicate: predicate), options: options,
+            anchorDate: start, intervalComponents: DateComponents(second: Int(WakingSlice.length))
+        ).result(for: healthStore).statistics()
+    }
+
+    /// How far back the app may read. Since iOS 27 people can share only their recent history.
+    func historyLimit() async throws -> HistoryLimit {
+        guard #available(iOS 27.0, *) else { return HistoryLimit(date: nil) }
+        let types: Set<HKObjectType> = [HKCategoryType(.sleepAnalysis), HKQuantityType(.heartRate)]
+        return HistoryLimit(date: try await healthStore.earliestAuthorizedSampleDate(for: types).values.max())
+    }
+
     func fetchSleepIndicators(for date: Date) async throws -> [SleepIndicator] {
         let sleepWindow = sleepInterval(for: date)
         let sleepPredicate = HKQuery.predicateForSamples(

@@ -19,6 +19,10 @@ struct InsightsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
+                    if let since = bodyModel.historyLimit {
+                        HistoryLimitCard(since: since)
+                            .padding(.horizontal, 20)
+                    }
                     BeforeLastNightView(viewModel: viewModel)
                     if bodyModel.hasLoaded {
                         BodyGroupView(findings: bodyModel.findings)

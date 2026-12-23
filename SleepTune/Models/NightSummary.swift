@@ -57,6 +57,11 @@ struct NightSummary: Codable, Sendable, Equatable, Identifiable {
     }
     /// "Sleep Stress" was a 0 to 100 score that older builds stored; not the same thing.
     static let stressKey = "Stress Minutes"
+    /// How far the heart rate of the evening before was above what the time of day
+    /// and walking explain. From `EveningHeart`.
+    var eveningRise: Double? { metrics[Self.eveningRiseKey] }
+    static let eveningRiseKey = "Evening Heart Rate Rise"
+
     /// Flights climbed the previous day, like `steps`.
     var flights: Double? { metrics[Self.flightsKey] }
 
@@ -96,7 +101,7 @@ struct NightSummary: Codable, Sendable, Equatable, Identifiable {
 
     /// Worked out from other nights, or missing from what older builds cached.
     private static let keptMetrics = [stressKey, flightsKey, workoutEndKey, WakeTiming.metricName, OvernightHRV.metricName,
-                                      OvernightHRV.earlyKey, OvernightHRV.lateKey, HRVSteadiness.metricName]
+                                      OvernightHRV.earlyKey, OvernightHRV.lateKey, HRVSteadiness.metricName, eveningRiseKey]
 
     /// Carries over what `existing` knows and a freshly built record may not:
     /// the user's own flag, the sleep window, and previous-day activity.

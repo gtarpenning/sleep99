@@ -7,7 +7,7 @@ struct YesterdayCard: View {
 
     var body: some View {
         NavigationLink(value: HomeRoute.yesterday) {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 11) {
                 HStack {
                     Text(title)
                         .font(.footnote)
@@ -34,7 +34,8 @@ struct YesterdayCard: View {
                     }
                 }
             }
-            .padding(14)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 16)
             .dsCard()
             .contentShape(.rect)
         }

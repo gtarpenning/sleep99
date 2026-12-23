@@ -30,6 +30,11 @@ final class DashboardViewModel {
     private(set) var alcoholVerdict = AlcoholHeuristic.Verdict.none
     /// Set when several signals were off at once in the selected night.
     private(set) var offNight: OffNight?
+    /// The evening before the selected night, and what earlier hot evenings led to.
+    private(set) var evening: EveningHeart?
+    private(set) var eveningOutlook: EveningOutlook?
+    /// This evening so far, while the phone shows today.
+    private(set) var tonight: EveningHeart?
     /// Goes up whenever a night is written to the store, so other tabs can follow.
     private(set) var savedNights = 0
 
@@ -163,6 +168,7 @@ final class DashboardViewModel {
 
         await healthKitClient.requestNewAccessIfNeeded()
         backfill?.startIfNeeded()
+        Task { await backfill?.resumeIfMoreIsShared() }
 
         let stored = await localStore.loadIndicators(for: date)
         guard isSelected(date) else { return }
@@ -305,6 +311,7 @@ final class DashboardViewModel {
             await evaluateAlcohol()
             await loadSleepDebt()
             await loadWakeTiming()
+            await loadEvening()
             if isLastNight { await publishToCloudKit(summary, indicators: indicators) }
         }
     }
@@ -367,6 +374,7 @@ final class DashboardViewModel {
            let start = Calendar.current.date(byAdding: .day, value: -NightBaseline.nights, to: today.startOfDay) {
             try? await StressHistory.fill(nightStore, from: start, client: healthKitClient)
             try? await HRVSteadiness.fill(nightStore)
+            try? await EveningHistory.fill(nightStore, from: start, client: healthKitClient)
         }
         await ScoreHistory.refresh(nightStore, engine: scoreEngine)
         // First run: last night was scored before there was any history to compare with.
@@ -542,6 +550,8 @@ final class DashboardViewModel {
         offNight = nil
         alcoholVerdict = .none
         wakeTiming = nil
+        evening = nil
+        eveningOutlook = nil
     }
 
     // MARK: - Alcohol heuristic
@@ -632,6 +642,29 @@ final class DashboardViewModel {
             ?? NightSummary.make(night: selected, indicators: indicators, summary: summary, activity: nil)
         if night.sleepEnd == nil { night.sleepEnd = sleepIntervalIfCurrent(for: selected)?.end }
         wakeTiming = WakeTiming.evaluate(night: night, history: history)
+    }
+
+    private func loadEvening() async {
+        let night = selectedDate.startOfDay
+        let heart = try? await healthKitClient.wakingHeart(for: night, through: night)
+        let found = await Task.detached(priority: .userInitiated) { heart?.evening(before: night) }.value
+        if let found { try? await nightStore.update(key: DayKey.string(for: night)) { $0.metrics[NightSummary.eveningRiseKey] = found.difference } }
+        let count = EveningOutlook.nights + NightBaseline.nights
+        let past = ((try? await nightStore.latest(count + 1, endingAt: night)) ?? []).filter { $0.night < night }
+        let tonight = await eveningSoFar()
+        guard isSelected(night) else { return }
+        evening = found
+        self.tonight = tonight
+        eveningOutlook = EveningOutlook(past: past)
+    }
+
+    /// This evening until now; nil earlier in the day or while an older night is on screen.
+    private func eveningSoFar() async -> EveningHeart? {
+        let now = Date(), calendar = Calendar.current
+        guard calendar.isDateInToday(selectedDate), calendar.component(.hour, from: now) >= EveningHeart.startHour,
+              let night = calendar.date(byAdding: .day, value: 1, to: now.startOfDay) else { return nil }
+        let heart = try? await healthKitClient.wakingHeart(for: night, through: night)
+        return await Task.detached(priority: .userInitiated) { heart?.evening(before: night, now: now) }.value
     }
 
     /// One-time import of the UserDefaults cache so existing installs have

@@ -6,6 +6,8 @@ import Observation
 final class BodyViewModel {
     private(set) var findings = BodyFindings.empty
     private(set) var hasLoaded = false
+    /// The first day Health shares, when that is too recent for good insights.
+    private(set) var historyLimit: Date?
 
     private let nightStore: NightRecordStore
     private let tagStore: SleepTagStore
@@ -23,6 +25,7 @@ final class BodyViewModel {
         let nights = (try? await nightStore.records(from: start, to: Date())) ?? []
         let restingHR = (try? await healthKitClient.restingHeartRates(from: start, to: Date())) ?? [:]
         let workouts = (try? await healthKitClient.workoutOutputs(from: start, to: Date())) ?? []
+        historyLimit = (try? await healthKitClient.historyLimit())?.tooRecent()
         let profile = healthKitClient.bodyProfile()
         let drinks = tagStore.tag(named: DashboardViewModel.drinksTagName).map(tagStore.days(with:)) ?? []
         let found = await Task.detached(priority: .userInitiated) {
