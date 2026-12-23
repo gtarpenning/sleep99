@@ -5,6 +5,7 @@ import SwiftUI
 struct HomeTile<Picture: View, Footer: View>: View {
     let title: String
     let value: String
+    var color = DS.textPrimary
     @ViewBuilder let picture: Picture
     @ViewBuilder let footer: Footer
 
@@ -16,7 +17,7 @@ struct HomeTile<Picture: View, Footer: View>: View {
             HStack(spacing: 8) {
                 Text(value)
                     .font(.system(.title2, design: .rounded, weight: .bold))
-                    .foregroundStyle(DS.textPrimary)
+                    .foregroundStyle(color)
                 Spacer(minLength: 0)
                 picture
             }

@@ -9,6 +9,7 @@ struct BodyFindings: Equatable, Sendable {
     var bedtime: BestBedtime?
     var regularity: Double?
     var workouts: [WorkoutReadiness] = []
+    var forecast = ForecastRecord.empty
 
     init() {}
 

@@ -12,6 +12,8 @@ struct WakingHeart: Sendable {
     /// 25 minutes with the watch on.
     private static let fewestSlices = 5
     private static let fewestBedtimes = 3
+    /// Shorter sleep in the evening is a nap.
+    private static let longestNap: TimeInterval = 3 * 3600
 
     /// Awake and not working out.
     private let rows: [WakingHeartModel.Row]
@@ -97,6 +99,11 @@ struct WakingHeart: Sendable {
             .compactMap { night in sleep(endingOn: night).map { $0.start.timeIntervalSince(night) } }
         guard offsets.count >= Self.fewestBedtimes, let middle = TrendMath.median(offsets) else { return nil }
         return morning + middle
+    }
+
+    /// Whether the night is over, or well under way.
+    func hasSlept(before night: Date) -> Bool {
+        sleep(endingOn: night).map { $0.duration > Self.longestNap } ?? false
     }
 
     private func sleep(endingOn night: Date) -> DateInterval? {

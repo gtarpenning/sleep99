@@ -48,6 +48,8 @@ final class MockHealthKitClient: HealthKitClient {
         MockSleepData.wakingHeart(for: first, through: last)
     }
 
+    override func watchStarts() async throws -> [Date] { [] }
+
     override func historyLimit() async throws -> HistoryLimit { HistoryLimit(date: nil) }
 
     override func bodyProfile() -> BodyProfile? {

@@ -4,12 +4,11 @@ import SwiftUI
 struct EveningPage: View {
     let evening: EveningHeart
     let outlook: EveningOutlook?
-    let isTonight: Bool
 
     private var isHot: Bool { outlook?.isHot(evening.difference) == true }
 
     var body: some View {
-        DetailPage(title: isTonight ? "This evening" : "Evening heart rate") {
+        DetailPage(title: "Evening heart rate") {
             BigValue(value: "\(EveningHeart.text(evening.difference)) bpm",
                      line: isHot ? "Higher than your steps explain" : "About what your steps explain")
             VStack(spacing: 8) {

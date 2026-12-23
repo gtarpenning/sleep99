@@ -14,6 +14,11 @@ extension BodyFindings {
         return bedtime.window == nil ? "No time stands out yet" : "When HRV is highest"
     }
 
+    var forecastLine: String {
+        if let progress = forecast.progress { return progress.isWatch ? "Learning this watch" : "Learning your nights" }
+        return "Within \(ForecastRecord.close.formatted()) bpm"
+    }
+
     var workoutsLine: String {
         guard !workouts.isEmpty else { return "Needs \(WorkoutReadiness.minimumWorkouts) outdoor runs or rides" }
         guard let best = workouts.first(where: { $0.headline != nil }), let finding = best.headline else { return "No difference so far" }

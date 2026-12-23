@@ -33,8 +33,16 @@ final class DashboardViewModel {
     /// The evening before the selected night, and what earlier hot evenings led to.
     private(set) var evening: EveningHeart?
     private(set) var eveningOutlook: EveningOutlook?
-    /// This evening so far, while the phone shows today.
-    private(set) var tonight: EveningHeart?
+    /// What was forecast for the selected night and the ones before it.
+    private(set) var forecastRecord = ForecastRecord.empty
+    /// The coming night, in the evening while the phone shows today.
+    private(set) var tonight: TonightForecast?
+    /// The evening leading up to it, so far.
+    private(set) var tonightEvening: EveningHeart?
+    /// When the user means to be asleep; kept, since iOS may close the app before then.
+    var chosenBedtime: Date? = UserDefaults.standard.object(forKey: chosenBedtimeKey) as? Date {
+        didSet { UserDefaults.standard.set(chosenBedtime, forKey: Self.chosenBedtimeKey) }
+    }
     /// Goes up whenever a night is written to the store, so other tabs can follow.
     private(set) var savedNights = 0
 
@@ -46,10 +54,14 @@ final class DashboardViewModel {
 
     /// Asks what happened, when something did.
     var callout: NightCallout? {
-        guard alcoholVerdict == .likely || offNight != nil else { return nil }
+        let isSurprise = forecast?.isSurprisinglyHigh == true
+        guard alcoholVerdict == .likely || offNight != nil || isSurprise else { return nil }
         let night = home
-        return NightCallout(verdict: alcoholVerdict, offNight: offNight, readings: night.sleep.readings + night.recovery.readings)
+        return NightCallout(verdict: alcoholVerdict, offNight: offNight, isSurprise: isSurprise, readings: night.sleep.readings + night.recovery.readings)
     }
+
+    /// What was forecast for the selected night, next to what it turned out to be.
+    var forecast: HeartForecast? { forecastRecord.forecast(for: selectedDate.startOfDay) }
 
     /// The start and end of the selected night's HRV, from watches that record it all night.
     var hrvHalves: HRVHalves? { HRVHalves(values: metricValues, past: pastNights) }
@@ -552,11 +564,15 @@ final class DashboardViewModel {
         wakeTiming = nil
         evening = nil
         eveningOutlook = nil
+        forecastRecord = .empty
+        tonight = nil
+        tonightEvening = nil
     }
 
     // MARK: - Alcohol heuristic
 
     nonisolated static let drinksTagName = "Drinks"
+    private nonisolated static let chosenBedtimeKey = "tonight.bedtime"
 
     private func evaluateAlcohol() async {
         let cal = Calendar.current
@@ -651,22 +667,34 @@ final class DashboardViewModel {
             (heart?.evening(before: night), heart.map { EveningHistory.metrics($0, before: night) } ?? [:])
         }.value
         if !known.isEmpty { try? await nightStore.update(key: DayKey.string(for: night)) { $0.metrics.merge(known) { $1 } } }
-        let count = EveningOutlook.nights + NightBaseline.nights
-        let past = ((try? await nightStore.latest(count + 1, endingAt: night)) ?? []).filter { $0.night < night }
-        let tonight = await eveningSoFar()
+        let stored = (try? await nightStore.latest(ForecastRecord.history, endingAt: night)) ?? []
+        // Without knowing when the watch changed, a forecast could be off by what the two read differently.
+        let watchStarts = try? await healthKitClient.watchStarts()
+        let (outlook, record) = await Task.detached(priority: .userInitiated) {
+            (EveningOutlook(past: Array(stored.filter { $0.night < night }.suffix(EveningOutlook.nights + NightBaseline.nights))),
+             watchStarts.map { ForecastRecord(nights: stored, watchStarts: $0) } ?? .empty)
+        }.value
         guard isSelected(night) else { return }
         evening = found
-        self.tonight = tonight
-        eveningOutlook = EveningOutlook(past: past)
+        eveningOutlook = outlook
+        forecastRecord = record
+        await loadTonight(nights: stored, watchStarts: watchStarts)
     }
 
-    /// This evening until now; nil earlier in the day or while an older night is on screen.
-    private func eveningSoFar() async -> EveningHeart? {
-        let now = Date(), calendar = Calendar.current
-        guard calendar.isDateInToday(selectedDate), calendar.component(.hour, from: now) >= EveningHeart.startHour,
-              let night = calendar.date(byAdding: .day, value: 1, to: now.startOfDay) else { return nil }
-        let heart = try? await healthKitClient.wakingHeart(for: night, through: night)
-        return await Task.detached(priority: .userInitiated) { heart?.evening(before: night, now: now) }.value
+    /// The coming night from what is known until now; nothing while an older one is on screen.
+    private func loadTonight(nights: [NightSummary], watchStarts: [Date]?) async {
+        let now = Date(), night = TonightForecast.night(after: now)
+        guard Calendar.current.isDateInToday(selectedDate), let watchStarts,
+              let heart = try? await healthKitClient.wakingHeart(for: night, through: night) else {
+            (tonight, tonightEvening) = (nil, nil)
+            return
+        }
+        let found = await Task.detached(priority: .userInitiated) {
+            (TonightForecast(night: night, heart: heart, nights: nights, watchStarts: watchStarts, now: now),
+             heart.evening(before: night, now: now))
+        }.value
+        guard Calendar.current.isDateInToday(selectedDate) else { return }
+        (tonight, tonightEvening) = found
     }
 
     /// One-time import of the UserDefaults cache so existing installs have

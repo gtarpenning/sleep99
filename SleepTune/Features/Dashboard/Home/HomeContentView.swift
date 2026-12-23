@@ -21,9 +21,9 @@ struct HomeContentView: View {
                         NightCalloutPill(callout: callout, answers: tagStore.activeTags(for: viewModel.selectedDate).map(\.name),
                                          onTap: onCalloutTap)
                     }
-                    if let tonight = viewModel.tonight, viewModel.eveningOutlook?.isHot(tonight.difference) == true, !isLoading {
-                        EveningPill(rise: tonight.difference)
-                    }
+                }
+                if let tonight = viewModel.tonight, !isLoading {
+                    TonightCard(tonight: tonight, chosenBedtime: viewModel.chosenBedtime)
                 }
                 if let timeline = NightTimeline(stages: viewModel.lastNightStages) {
                     NightCard(timeline: timeline,
@@ -42,9 +42,7 @@ struct HomeContentView: View {
                     if let debt = viewModel.sleepDebt { SleepDebtTile(debt: debt) }
                     if let stress = viewModel.stress { StressTile(stress: stress) }
                 }
-                if let evening = viewModel.evening {
-                    EveningCard(evening: evening, isHot: viewModel.eveningOutlook?.isHot(evening.difference) == true)
-                }
+                HomeEveningRow(evening: viewModel.evening, outlook: viewModel.eveningOutlook, forecast: viewModel.forecast)
             }
             if !night.yesterday.isEmpty {
                 YesterdayCard(title: viewModel.dayBeforeTitle, readings: night.yesterday)

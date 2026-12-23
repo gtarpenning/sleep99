@@ -22,14 +22,18 @@ final class BodyViewModel {
     func refresh() async {
         // A year of body ages, each looking back over two months.
         guard let start = Calendar.current.date(byAdding: .day, value: -430, to: Date().startOfDay) else { return }
-        let nights = (try? await nightStore.records(from: start, to: Date())) ?? []
+        let stored = (try? await nightStore.latest(ForecastRecord.history)) ?? []
         let restingHR = (try? await healthKitClient.restingHeartRates(from: start, to: Date())) ?? [:]
         let workouts = (try? await healthKitClient.workoutOutputs(from: start, to: Date())) ?? []
         historyLimit = (try? await healthKitClient.historyLimit())?.tooRecent()
+        let watchStarts = try? await healthKitClient.watchStarts()
         let profile = healthKitClient.bodyProfile()
         let drinks = tagStore.tag(named: DashboardViewModel.drinksTagName).map(tagStore.days(with:)) ?? []
         let found = await Task.detached(priority: .userInitiated) {
-            BodyFindings(nights: nights, drinks: drinks, profile: profile, restingHR: restingHR, workouts: workouts)
+            var found = BodyFindings(nights: stored.filter { $0.night >= start }, drinks: drinks, profile: profile,
+                                     restingHR: restingHR, workouts: workouts)
+            found.forecast = watchStarts.map { ForecastRecord(nights: stored, watchStarts: $0) } ?? .empty
+            return found
         }.value
         guard !Task.isCancelled else { return }
         findings = found

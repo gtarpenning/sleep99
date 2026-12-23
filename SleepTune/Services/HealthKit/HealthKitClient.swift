@@ -43,6 +43,7 @@ class HealthKitClient {
     private let healthStore = HKHealthStore()
     private let calendar = Calendar.current
     private var hasCheckedAccess = false
+    private var knownWatchStarts: (read: Date, starts: [Date])?
 
     // HealthKit intentionally never exposes read permission status to apps.
     // authorizationStatus(for:) only reflects write/share access, which we
@@ -321,8 +322,18 @@ class HealthKitClient {
                            workouts: try await workouts, watchStarts: try await watches)
     }
 
+    /// When a different watch model was first worn in the last two years, oldest first. Reading that much takes a
+    /// moment and rarely changes, so it is kept for an hour.
+    func watchStarts() async throws -> [Date] {
+        if let known = knownWatchStarts, known.read.timeIntervalSinceNow > -3600 { return known.starts }
+        guard let start = calendar.date(byAdding: .year, value: -2, to: Date()) else { return [] }
+        let starts = try await watchStarts(from: start, to: Date())
+        knownWatchStarts = (Date(), starts)
+        return starts
+    }
+
     /// When a different watch model was first worn in the span, oldest first.
-    func watchStarts(from start: Date, to end: Date) async throws -> [Date] {
+    private func watchStarts(from start: Date, to end: Date) async throws -> [Date] {
         var starts: [Date] = [], until = end, current: String?
         // Someone who changes watches every day gets the last few; those are all that matter.
         while starts.count < 5 {

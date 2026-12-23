@@ -19,11 +19,22 @@ struct HomeDestinationView: View {
             YesterdayPage(readings: viewModel.home.yesterday, activity: viewModel.activitySnapshot)
         case .evening:
             if let evening = viewModel.evening {
-                EveningPage(evening: evening, outlook: viewModel.eveningOutlook, isTonight: false)
+                EveningPage(evening: evening, outlook: viewModel.eveningOutlook)
             }
         case .tonight:
-            if let evening = viewModel.tonight {
-                EveningPage(evening: evening, outlook: viewModel.eveningOutlook, isTonight: true)
+            if let tonight = viewModel.tonight {
+                @Bindable var viewModel = viewModel
+                TonightPage(tonight: tonight, evening: viewModel.tonightEvening,
+                            isHot: viewModel.tonightEvening.map { viewModel.eveningOutlook?.isHot($0.difference) == true } ?? false,
+                            record: viewModel.forecastRecord, chosenBedtime: $viewModel.chosenBedtime)
+            }
+        case .forecast:
+            if let forecast = viewModel.forecast {
+                ForecastPage(forecast: forecast, record: viewModel.forecastRecord) {
+                    if let tagStore = viewModel.tagStore {
+                        CausePicker(causes: NightCallout.causes, date: viewModel.selectedDate, tagStore: tagStore, onToggle: viewModel.toggleCause)
+                    }
+                }
             }
         case .metric(let metric, let category):
             MetricPage(metric: metric, category: category, viewModel: viewModel, insights: insights, bodyModel: bodyModel)

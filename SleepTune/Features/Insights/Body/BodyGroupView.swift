@@ -7,6 +7,15 @@ struct BodyGroupView: View {
         VStack(alignment: .leading, spacing: 10) {
             DSSectionHeader(title: "Your body")
             VStack(spacing: 0) {
+                BodyRow(route: findings.forecast.forecasts.isEmpty ? nil : .forecast, icon: "moon.stars", name: "Heart rate forecast",
+                        subtitle: findings.forecastLine) {
+                    if let progress = findings.forecast.progress {
+                        InsightPill(text: "\(progress.nights) of \(progress.needed)")
+                    } else {
+                        InsightPill(text: findings.forecast.closeText, confidence: .clear, isGood: true)
+                    }
+                }
+                Divider().overlay(DS.border).padding(.horizontal, 14)
                 BodyRow(route: findings.bodyAge == nil ? nil : .bodyAge, icon: "figure.run", name: "Body age", subtitle: findings.bodyAgeLine) {
                     if let age = findings.bodyAge?.current { InsightPill(text: age.yearsText, confidence: .clear, isGood: age.difference <= 0) }
                 }

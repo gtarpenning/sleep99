@@ -6,8 +6,6 @@ struct HeartForecaster: Sendable {
     /// More than a year adds nothing.
     static let nights = 365
     private static let covered = 0.8
-    /// Looking back, it learns again this often.
-    private static let refitDays = 30.0
 
     private let curve: SmoothCurve
     private let margin: Double
@@ -51,16 +49,20 @@ struct HeartForecaster: Sendable {
     }
 
     /// What would have been forecast for each night, knowing only the nights before it.
-    static func lookBack(_ examples: [ForecastNight], since start: Date = .distantPast) -> [HeartForecast] {
-        var forecaster: HeartForecaster?, learned = Date.distantPast
+    ///
+    /// It learns again with each calendar month, so a night's forecast is the same from whichever day one looks back.
+    static func lookBack(_ examples: [ForecastNight], since start: Date = .distantPast, calendar: Calendar = .current) -> [HeartForecast] {
+        var forecaster: HeartForecaster?, learned: Date?
         return examples.indices.compactMap { index in
             let night = examples[index]
             guard night.night >= start else { return nil }
-            if forecaster == nil || night.night.timeIntervalSince(learned) >= refitDays * 86_400 {
-                forecaster = HeartForecaster(examples[..<index])
-                learned = night.night
+            let month = calendar.dateInterval(of: .month, for: night.night)?.start ?? night.night
+            if month != learned {
+                forecaster = HeartForecaster(examples[..<index].prefix { $0.night < month })
+                learned = month
             }
-            return forecaster?.forecast(night)
+            // The first forecasts don't wait for a new month.
+            return (forecaster ?? HeartForecaster(examples[..<index]))?.forecast(night)
         }
     }
 }

@@ -7,6 +7,7 @@ struct EveningCurve: View {
 
     let evening: EveningHeart
     let isHot: Bool
+    var lineWidth = 2.5
 
     var body: some View {
         Canvas { context, size in
@@ -35,7 +36,7 @@ struct EveningCurve: View {
                     layer.fill(area, with: .color((isHot ? DS.orange : DS.quietBar).opacity(0.28)))
                 }
                 context.stroke(base, with: .color(DS.quietBar), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 4]))
-                context.stroke(line, with: .color(isHot ? DS.orange : DS.textPrimary), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                context.stroke(line, with: .color(isHot ? DS.orange : DS.textPrimary), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
             }
         }
         .accessibilityHidden(true)

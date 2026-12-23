@@ -9,7 +9,8 @@ struct ForecastNight: Equatable, Sendable {
 
     private static let usualDays = 14
     private static let longDays = 90
-    private static let minimumNights = 5
+    /// Nights on one watch before anything can be called usual.
+    static let minimumNights = 5
     /// Which reason each of `inputs` belongs to.
     static let reasons: [Reason] = Array(repeating: .evening, count: 6) + [.awake, .lastNight, .lastNight, .other, .other]
 
