@@ -12,7 +12,7 @@ struct ForecastReasonsCard: View {
                 .font(.footnote)
                 .foregroundStyle(DS.textSecondary)
             ForEach(ForecastNight.Reason.allCases, id: \.self) { reason in
-                ForecastReasonRow(name: reason.name(isWeekend: isWeekend), beats: forecast.reasons[reason] ?? 0)
+                ForecastReasonRow(name: reason.name(isAhead: forecast.actual == nil, isWeekend: isWeekend), beats: forecast.reasons[reason] ?? 0)
             }
         }
         .padding(16)

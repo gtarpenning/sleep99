@@ -288,6 +288,8 @@
 		AAAA03C0000000000000A3C0 /* TonightForecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03C0000000000000B3C0 /* TonightForecast.swift */; };
 		AAAA03C1000000000000A3C1 /* ForecastRecordTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03C1000000000000B3C1 /* ForecastRecordTests.swift */; };
 		AAAA03C2000000000000A3C2 /* TonightForecastTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03C2000000000000B3C2 /* TonightForecastTests.swift */; };
+		AAAA03C4000000000000A3C4 /* SidewaysDrag.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03C4000000000000B3C4 /* SidewaysDrag.swift */; };
+		AAAA03C5000000000000A3C5 /* SidewaysDragKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBB03C5000000000000B3C5 /* SidewaysDragKey.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -610,6 +612,8 @@
 		BBBB03C0000000000000B3C0 /* TonightForecast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonightForecast.swift; sourceTree = "<group>"; };
 		BBBB03C1000000000000B3C1 /* ForecastRecordTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForecastRecordTests.swift; sourceTree = "<group>"; };
 		BBBB03C2000000000000B3C2 /* TonightForecastTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonightForecastTests.swift; sourceTree = "<group>"; };
+		BBBB03C4000000000000B3C4 /* SidewaysDrag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidewaysDrag.swift; sourceTree = "<group>"; };
+		BBBB03C5000000000000B3C5 /* SidewaysDragKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidewaysDragKey.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1212,6 +1216,8 @@
 		CCCC03B6000000000000C3B6 /* Forecast */ = {
 			isa = PBXGroup;
 			children = (
+				BBBB03C5000000000000B3C5 /* SidewaysDragKey.swift */,
+				BBBB03C4000000000000B3C4 /* SidewaysDrag.swift */,
 				BBBB03BE000000000000B3BE /* TonightPage.swift */,
 				BBBB03BD000000000000B3BD /* TonightCard.swift */,
 				BBBB03BC000000000000B3BC /* ForecastTile.swift */,
@@ -1400,6 +1406,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AAAA03C5000000000000A3C5 /* SidewaysDragKey.swift in Sources */,
+				AAAA03C4000000000000A3C4 /* SidewaysDrag.swift in Sources */,
 				AAAA03C0000000000000A3C0 /* TonightForecast.swift in Sources */,
 				AAAA03BF000000000000A3BF /* ForecastRecord.swift in Sources */,
 				AAAA03BE000000000000A3BE /* TonightPage.swift in Sources */,

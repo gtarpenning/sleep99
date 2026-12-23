@@ -27,12 +27,14 @@ extension HeartForecast {
 }
 
 extension ForecastNight.Reason {
-    /// The day of the week matters only before a weekend morning.
-    func name(isWeekend: Bool) -> String {
+    /// - Parameters:
+    ///   - isAhead: Before the night; afterwards "last night" would be the night itself.
+    ///   - isWeekend: The day of the week matters only before a weekend morning.
+    func name(isAhead: Bool, isWeekend: Bool) -> String {
         switch self {
-        case .evening: "This evening"
+        case .evening: isAhead ? "This evening" : "The evening"
         case .awake: "Hours awake"
-        case .lastNight: "Last night"
+        case .lastNight: isAhead ? "Last night" : "The night before"
         case .other: isWeekend ? "Weekend and lately" : "Lately"
         }
     }

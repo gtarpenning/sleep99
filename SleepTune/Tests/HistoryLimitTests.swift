@@ -28,7 +28,7 @@ final class HistoryLimitTests: XCTestCase {
         override func wakingHeart(for first: Date, through last: Date) async throws -> WakingHeart? { nil }
     }
 
-    private let keys = [HistoryBackfill.completeKey, HistoryBackfill.cursorKey, HistoryBackfill.wakeTopUpKey, HistoryBackfill.medianTopUpKey,
+    private let keys = [HistoryBackfill.completeKey, HistoryBackfill.longKey, HistoryBackfill.cursorKey, HistoryBackfill.wakeTopUpKey, HistoryBackfill.medianTopUpKey,
                         HistoryBackfill.workoutTopUpKey, HistoryBackfill.rescoreKey, HistoryBackfill.eveningTopUpKey,
                         HistoryBackfill.hrvTopUpKey, HistoryBackfill.limitKey]
     private var saved: [String: Any] = [:]
@@ -50,6 +50,20 @@ final class HistoryLimitTests: XCTestCase {
         XCTAssertNil(HistoryLimit(date: nil).tooRecent(now: now))
         XCTAssertEqual(HistoryLimit(date: now - 30 * 86_400).tooRecent(now: now), now - 30 * 86_400)
         XCTAssertNil(HistoryLimit(date: now - 120 * 86_400).tooRecent(now: now))
+    }
+
+    /// The import used to stop after a year, which is too little for the forecast.
+    func testAnOlderInstallGetsTheNightsBeforeTheLastYear() async throws {
+        let client = Client(), store = NightRecordStore(modelContainer: NightRecordStore.makeContainer(inMemory: true))
+        try await store.upsert(NightFixture.nights(365, endingDaysAgo: 0) { _ in ["HRV": 45] })
+        client.sharedNights = 420
+        UserDefaults.standard.set(true, forKey: HistoryBackfill.completeKey)
+        UserDefaults.standard.set(false, forKey: HistoryBackfill.longKey)
+        let backfill = HistoryBackfill(healthKitClient: client, scoreEngine: SleepScoreEngine(), store: store)
+        backfill.startIfNeeded()
+        try await wait(for: 420, in: store, backfill)
+        let stored = try await store.records(from: .distantPast, to: Date())
+        XCTAssertEqual(stored.count { $0.metrics["HRV"] == 45 }, 365)   // Kept, not read again.
     }
 
     func testSharingTheRestLaterImportsIt() async throws {

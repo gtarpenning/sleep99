@@ -21,9 +21,9 @@ struct TonightCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 HStack(spacing: 0) {
-                    Color.clear.containerRelativeFrame(.horizontal) { width, _ in width * 0.34 }
+                    Color.clear.containerRelativeFrame(.horizontal) { width, _ in width * 0.44 }
                     BedtimeCurve(tonight: tonight, step: step)
-                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.25)],
+                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.07)],
                                              startPoint: .leading, endPoint: .trailing))
                 }
                 .padding(.vertical, 8)

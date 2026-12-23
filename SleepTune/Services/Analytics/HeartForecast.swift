@@ -2,8 +2,8 @@ import Foundation
 
 /// The sleeping heart rate a night is heading for.
 struct HeartForecast: Equatable, Sendable {
-    /// Beats a minute from which a difference is worth pointing out: the forecast is this far off on a few nights in a hundred.
-    static let far = 4
+    /// Beats a minute from which a difference is worth pointing out.
+    static let far = 4.0
 
     let night: Date
     let usual: Double
@@ -21,12 +21,11 @@ struct HeartForecast: Equatable, Sendable {
     /// Beats a minute over the forecast.
     var surprise: Double? { actual.map { $0 - expected } }
 
-    /// The same two as differences between the whole numbers on screen, so that 55 against 50 is never "+6".
-    var shownRise: Int { Int(expected.rounded()) - Int(usual.rounded()) }
+    /// The same between the whole numbers on screen, so that 55 against 50 is never "+6".
     var shownSurprise: Int? { actual.map { Int($0.rounded()) - Int(expected.rounded()) } }
 
-    var isHigh: Bool { shownRise >= Self.far }
+    var isHigh: Bool { rise >= Self.far }
     /// Something raised the heart rate that wasn't there, or wasn't known, before sleep.
-    var isSurprisinglyHigh: Bool { (shownSurprise ?? 0) >= Self.far }
-    var isSurprisinglyLow: Bool { (shownSurprise ?? 0) <= -Self.far }
+    var isSurprisinglyHigh: Bool { (surprise ?? 0) >= max(Self.far, margin) }
+    var isSurprisinglyLow: Bool { (surprise ?? 0) <= -max(Self.far, margin) }
 }

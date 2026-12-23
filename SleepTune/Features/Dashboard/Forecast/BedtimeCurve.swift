@@ -13,6 +13,9 @@ struct BedtimeCurve: View {
         return min(low, tonight.usual) - 2...max(high, tonight.usual) + 2
     }
 
+    /// Leaves the other side of the usual line free for its label.
+    private var startsLow: Bool { (tonight.steps.first?.forecast.expected ?? 0) < tonight.usual }
+
     private var hours: [Date] {
         tonight.steps.map(\.bedtime).filter { Calendar.current.component(.minute, from: $0) == 0 }
     }
@@ -25,17 +28,27 @@ struct BedtimeCurve: View {
             marker
         }
         .chartYScale(domain: domain)
-        .chartXScale(range: .plotDimension(startPadding: chosen == nil ? 0 : 12, endPadding: 12))
+        .chartXScale(range: .plotDimension(startPadding: 14, endPadding: 14))
         .chartYAxis(.hidden)
         .chartXAxis {
             if chosen != nil {
-                AxisMarks(values: hours) { _ in
-                    AxisValueLabel(format: .dateTime.hour(), anchor: .top)
-                        .foregroundStyle(DS.textSecondary)
+                AxisMarks(values: hours) { mark in
+                    AxisValueLabel(anchor: .top) {
+                        if let hour = mark.as(Date.self) { Text(HomeMetric.clockText(hour).replacing(":00", with: "")) }
+                    }
+                    .foregroundStyle(DS.textSecondary)
                 }
             }
         }
-        .chartXSelection(value: touched)
+        .chartOverlay { proxy in
+            if let chosen {
+                Color.clear
+                    .contentShape(.rect)
+                    .modifier(SidewaysDrag { x in
+                        if let date = proxy.value(atX: x, as: Date.self) { chosen.wrappedValue = tonight.step(at: date).bedtime }
+                    })
+            }
+        }
         .allowsHitTesting(chosen != nil)
         .accessibilityElement()
         .accessibilityLabel("Asleep by")
@@ -46,15 +59,6 @@ struct BedtimeCurve: View {
             if tonight.steps.indices.contains(next) { chosen?.wrappedValue = tonight.steps[next].bedtime }
         }
         .accessibilityHidden(chosen == nil)
-    }
-
-    private var touched: Binding<Date?> {
-        Binding {
-            nil
-        } set: { date in
-            // Letting go reports nothing, which must not undo the choice.
-            if let date { chosen?.wrappedValue = tonight.step(at: date).bedtime }
-        }
     }
 
     private var range: some ChartContent {
@@ -68,7 +72,7 @@ struct BedtimeCurve: View {
         RuleMark(y: .value("Usual", tonight.usual))
             .foregroundStyle(DS.quietBar)
             .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 4]))
-            .annotation(position: .bottom, alignment: .leading, spacing: 3) {
+            .annotation(position: startsLow ? .top : .bottom, alignment: .leading, spacing: 3) {
                 if chosen != nil {
                     Text("usual \(HeartForecast.whole(tonight.usual))")
                         .font(.caption)

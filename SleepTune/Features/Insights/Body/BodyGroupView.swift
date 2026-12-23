@@ -7,7 +7,7 @@ struct BodyGroupView: View {
         VStack(alignment: .leading, spacing: 10) {
             DSSectionHeader(title: "Your body")
             VStack(spacing: 0) {
-                BodyRow(route: findings.forecast.forecasts.isEmpty ? nil : .forecast, icon: "moon.stars", name: "Heart rate forecast",
+                BodyRow(route: findings.forecast.forecasts.isEmpty ? nil : .forecast, icon: "moon.stars", name: "HR forecast",
                         subtitle: findings.forecastLine) {
                     if let progress = findings.forecast.progress {
                         InsightPill(text: "\(progress.nights) of \(progress.needed)")

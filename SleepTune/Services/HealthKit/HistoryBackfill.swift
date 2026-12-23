@@ -24,11 +24,14 @@ final class HistoryBackfill {
     nonisolated static let workoutTopUpKey = "backfill.workoutTopUpDone"
     nonisolated static let hrvTopUpKey = "backfill.overnightHRVTopUpDone"
     nonisolated static let eveningTopUpKey = "backfill.forecastTopUpDone"
+    /// Set once the import goes back `maxNights`; it used to stop after a year.
+    nonisolated static let longKey = "backfill.longDone"
     nonisolated static let rescoreKey = "backfill.stressRescoreDone"
     /// The first day Health shared when it was last read; missing when it shared everything.
     nonisolated static let limitKey = "backfill.historyLimit"
     static let wakeTopUpNights = 120
-    static let maxNights   = 365
+    /// What the forecast learns from: a year, and the 90 nights it is judged on.
+    static let maxNights   = ForecastRecord.history
     /// Long enough to look past a holiday without the watch.
     static let emptyRunLimit = 30
     static let batchSize   = 14
@@ -53,6 +56,8 @@ final class HistoryBackfill {
 
     /// Starts (or resumes) the backfill if it hasn't completed. Safe to call repeatedly.
     func startIfNeeded() {
+        if task == nil, isComplete, !defaults.bool(forKey: Self.longKey) { forgetProgress() }
+        defaults.set(true, forKey: Self.longKey)
         let topUps = [Self.wakeTopUpKey, Self.medianTopUpKey, Self.workoutTopUpKey, Self.hrvTopUpKey, Self.eveningTopUpKey, Self.rescoreKey]
         let isPending = !isComplete || !topUps.allSatisfy(defaults.bool(forKey:))
         guard task == nil, isPending else { return }
@@ -82,12 +87,17 @@ final class HistoryBackfill {
     }
 
     private func startOver() {
+        forgetProgress()
+        startIfNeeded()
+    }
+
+    /// The nights already stored are kept and skipped.
+    private func forgetProgress() {
         defaults.set(false, forKey: Self.completeKey)
         defaults.set(0, forKey: Self.cursorKey)
         defaults.set(false, forKey: Self.rescoreKey)
         defaults.set(false, forKey: Self.eveningTopUpKey)
         state = .idle
-        startIfNeeded()
     }
 
     /// Imported nights are scored one by one, before there is a past to compare them
@@ -162,6 +172,8 @@ final class HistoryBackfill {
         do { try await EveningHistory.fill(store, client: healthKitClient) } catch { return }
         guard !Task.isCancelled else { return }
         defaults.set(true, forKey: Self.eveningTopUpKey)
+        // The forecast on screen could not be made without these.
+        await onRescored?()
     }
 
     /// One-time pass over nights saved before workout times were kept: notes when
