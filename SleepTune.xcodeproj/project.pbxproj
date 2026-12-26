@@ -89,8 +89,10 @@
 		B099706B1E8C3306E068A1A2 /* NightSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC099706B1E8C3306E068A1A /* NightSummary.swift */; };
 		B9EBDA6098147925738912BA /* NightRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD9EBDA6098147925738912B /* NightRecord.swift */; };
 		B48F352AE7FDAB85ADE65F62 /* NightRecordStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F548F352AE7FDAB85ADE65F6 /* NightRecordStore.swift */; };
+		5564E9A88167001EAD030A01 /* SharedScores.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5564E9A88167001EAD030A02 /* SharedScores.swift */; };
 		B8BBDB68022C5636465A65CF /* HistoryBackfill.swift in Sources */ = {isa = PBXBuildFile; fileRef = F88BBDB68022C5636465A65C /* HistoryBackfill.swift */; };
 		B8808D625669CAE071173ACE /* NightRecordStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA8808D625669CAE071173AC /* NightRecordStoreTests.swift */; };
+		5564E9A88167001EAD030A03 /* SharedScoresTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5564E9A88167001EAD030A04 /* SharedScoresTests.swift */; };
 		B7F4E929DD8BA952DA412D69 /* AlcoholHeuristicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F27F4E929DD8BA952DA412D6 /* AlcoholHeuristicTests.swift */; };
 		BA114A2097288039D15C26A0 /* AlcoholHeuristic.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEA114A2097288039D15C26A /* AlcoholHeuristic.swift */; };
 		B094BB23973243B678D5E5F0 /* TrendsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF094BB23973243B678D5E5F /* TrendsViewModel.swift */; };
@@ -422,8 +424,10 @@
 		FC099706B1E8C3306E068A1A /* NightSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightSummary.swift; sourceTree = "<group>"; };
 		FD9EBDA6098147925738912B /* NightRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightRecord.swift; sourceTree = "<group>"; };
 		F548F352AE7FDAB85ADE65F6 /* NightRecordStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightRecordStore.swift; sourceTree = "<group>"; };
+		5564E9A88167001EAD030A02 /* SharedScores.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedScores.swift; sourceTree = "<group>"; };
 		F88BBDB68022C5636465A65C /* HistoryBackfill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryBackfill.swift; sourceTree = "<group>"; };
 		FA8808D625669CAE071173AC /* NightRecordStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightRecordStoreTests.swift; sourceTree = "<group>"; };
+		5564E9A88167001EAD030A04 /* SharedScoresTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedScoresTests.swift; sourceTree = "<group>"; };
 		F27F4E929DD8BA952DA412D6 /* AlcoholHeuristicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlcoholHeuristicTests.swift; sourceTree = "<group>"; };
 		FEA114A2097288039D15C26A /* AlcoholHeuristic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlcoholHeuristic.swift; sourceTree = "<group>"; };
 		FF094BB23973243B678D5E5F /* TrendsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendsViewModel.swift; sourceTree = "<group>"; };
@@ -912,6 +916,7 @@
 			isa = PBXGroup;
 			children = (
 				F548F352AE7FDAB85ADE65F6 /* NightRecordStore.swift */,
+				5564E9A88167001EAD030A02 /* SharedScores.swift */,
 				FD9EBDA6098147925738912B /* NightRecord.swift */,
 				9DA7B090374DFCA980C193D8 /* LocalStore.swift */,
 				8AF27EFABAF01B3AD244CDF7 /* SleepTagStore.swift */,
@@ -980,6 +985,7 @@
 				FB8BCDEB2FCD299D590600EC /* TrendMathTests.swift */,
 				F27F4E929DD8BA952DA412D6 /* AlcoholHeuristicTests.swift */,
 				FA8808D625669CAE071173AC /* NightRecordStoreTests.swift */,
+				5564E9A88167001EAD030A04 /* SharedScoresTests.swift */,
 				F8C140618F07957D423C28EA /* ChartSnapshotTests.swift */,
 				743EDC63B61B3A40FB87B8B0 /* Info.plist */,
 				4B8E63173E63ED2B36D0DF07 /* SleepScoreEngineTests.swift */,
@@ -1407,6 +1413,7 @@
 				B8BCDEB2FCD299D590600EC3 /* TrendMathTests.swift in Sources */,
 				B7F4E929DD8BA952DA412D69 /* AlcoholHeuristicTests.swift in Sources */,
 				B8808D625669CAE071173ACE /* NightRecordStoreTests.swift in Sources */,
+				5564E9A88167001EAD030A03 /* SharedScoresTests.swift in Sources */,
 				BC140618F07957D423C28EA2 /* ChartSnapshotTests.swift in Sources */,
 				E20F30C0BC78B8430CADF2DC /* SleepScoreEngineTests.swift in Sources */,
 				AAAA0009000000000000A009 /* SleepStressTests.swift in Sources */,
@@ -1588,6 +1595,7 @@
 				AAAA0101000000000000A101 /* WakeTiming.swift in Sources */,
 				B8BBDB68022C5636465A65CF /* HistoryBackfill.swift in Sources */,
 				B48F352AE7FDAB85ADE65F62 /* NightRecordStore.swift in Sources */,
+				5564E9A88167001EAD030A01 /* SharedScores.swift in Sources */,
 				B9EBDA6098147925738912BA /* NightRecord.swift in Sources */,
 				B099706B1E8C3306E068A1A2 /* NightSummary.swift in Sources */,
 				230453A43002C83B3556E02A /* AccountView.swift in Sources */,

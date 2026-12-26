@@ -69,5 +69,6 @@ final class AuthService {
         displayName = nil
         try? KeychainItem(service: "com.sleep-tune.app", account: "userID").deleteItem()
         UserDefaults.standard.removeObject(forKey: "auth.displayName")
+        Task { await SharedScores.shared.removeIfSignedOut() }
     }
 }

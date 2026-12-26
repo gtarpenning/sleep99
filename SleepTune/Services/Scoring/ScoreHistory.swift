@@ -32,13 +32,6 @@ enum ScoreHistory {
                     || abs(old.recoveryScore - new.recoveryScore) > 0.01
             }.map(\.1)
         }.value
-        for night in changed {
-            // Only the scores: anything else may have been saved since.
-            try? await store.update(key: night.key) {
-                $0.score = night.score
-                $0.sleepScore = night.sleepScore
-                $0.recoveryScore = night.recoveryScore
-            }
-        }
+        await store.updateScores(changed)
     }
 }
