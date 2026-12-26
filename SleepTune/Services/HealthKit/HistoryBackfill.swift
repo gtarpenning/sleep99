@@ -232,7 +232,7 @@ final class HistoryBackfill {
         // The user's own drink answers aren't in HealthKit; carry them across.
         let answered = ((try? await store.records(from: .distantPast, to: Date())) ?? []).filter { $0.alcoholFlag != nil }
         try? await store.deleteAll()
-        try? await store.upsert(answered.map(\.answerOnly))
+        try? await store.upsert(answered.map(\.answerOnly), shareScores: false)
         task = nil
         // Everything from here on is written with its median already.
         defaults.set(true, forKey: Self.medianTopUpKey)
@@ -271,7 +271,7 @@ final class HistoryBackfill {
                     return
                 }
                 if let summary = fetched {
-                    try? await store.upsert(summary)
+                    try? await store.upsert(summary, shareScores: false)
                     written += 1
                     emptyRun = 0
                 } else {
@@ -291,6 +291,7 @@ final class HistoryBackfill {
         try? await HRVSteadiness.clear(store)
         defaults.set(true, forKey: Self.completeKey)
         state = .complete(nights: written)
+        await store.scheduleSharedScores()
     }
 
     /// Builds one night. Returns nil when HealthKit has no sleep for that date.

@@ -5,6 +5,7 @@ import SwiftData
 /// `ModelContext`; they call this actor and get `NightSummary` values back.
 @ModelActor
 actor NightRecordStore {
+    private var sharedScoresTask: Task<Void, Never>?
 
     // MARK: - Container
 
@@ -42,7 +43,17 @@ actor NightRecordStore {
 
     // MARK: - Writes
 
-    func upsert(_ summary: NightSummary) throws {
+    func upsert(_ summary: NightSummary, shareScores: Bool = true) throws {
+        try save(summary)
+        if shareScores { scheduleSharedScores() }
+    }
+
+    func upsert(_ summaries: [NightSummary], shareScores: Bool = true) throws {
+        defer { if shareScores { scheduleSharedScores() } }
+        for summary in summaries { try save(summary) }
+    }
+
+    private func save(_ summary: NightSummary) throws {
         let key = summary.key
         let existing = try modelContext.fetch(
             FetchDescriptor<NightRecord>(predicate: #Predicate { $0.key == key })
@@ -53,10 +64,6 @@ actor NightRecordStore {
             modelContext.insert(NightRecord(summary))
         }
         try modelContext.save()
-    }
-
-    func upsert(_ summaries: [NightSummary]) throws {
-        for s in summaries { try upsert(s) }
     }
 
     /// Merges only the given fields into an existing record; no-op if missing.
@@ -70,9 +77,41 @@ actor NightRecordStore {
         try modelContext.save()
     }
 
-    func deleteAll() throws {
+    func updateScores(_ nights: [NightSummary]) {
+        for night in nights {
+            // Only the scores: anything else may have been saved since.
+            try? update(key: night.key) {
+                $0.score = night.score
+                $0.sleepScore = night.sleepScore
+                $0.recoveryScore = night.recoveryScore
+            }
+        }
+        scheduleSharedScores()
+    }
+
+    func deleteAll() async throws {
         try modelContext.delete(model: NightRecord.self)
         try modelContext.save()
+        guard sharesScores else { return }
+        sharedScoresTask?.cancel()
+        await SharedScores.shared.remove()
+    }
+
+    private var sharesScores: Bool {
+        !modelContainer.configurations.allSatisfy(\.isStoredInMemoryOnly)
+    }
+
+    func scheduleSharedScores() {
+        guard sharesScores else { return }
+        sharedScoresTask?.cancel()
+        let container = modelContainer
+        sharedScoresTask = Task {
+            // Coalesce imports and back-to-back saves.
+            do {
+                try await Task.sleep(for: .milliseconds(500))
+                try await SharedScores.shared.publish(from: container)
+            } catch {}
+        }
     }
 
     // MARK: - Reads
